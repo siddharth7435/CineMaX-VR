@@ -10,7 +10,7 @@
 
 ## Executive verdict
 
-# READY WITH GATES — suitable to begin Prompt 02 after the user accepts this review.
+**Recommendation: READY WITH GATES — suitable to begin Prompt 02 after the user accepts this review.**
 
 The previous documentation contained material conflicts: it proposed Oboe as the movie spatializer despite Media3 owning decode/clock/output; described a second sensor fusion path alongside Cardboard; and referred to AGP 8.13 while the selected Cardboard Android sample had moved to AGP 9.2. It also had performance numbers without sufficiently explicit measurement qualifiers and a workflow whose successful no-project run could be misread as an APK build.
 
@@ -50,7 +50,7 @@ Visual quality degrades first: reflections/dynamic shadows, theatre detail, glow
 
 `CINEMAX CI` always runs required-doc/local-link validation. In auto mode with no complete Gradle Android project it writes **documentation-only — no APK compilation was attempted** and skips assembly. With an Android project, it runs Android checks and `assembleDebug`, then uploads APK only on success. Manual `mode=android` fails if the project is absent; `mode=docs` never claims to build an APK. A successful docs job is not a build result.
 
-The historical run [48459050596](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596) passed project detection but skipped Android toolchain/build steps. It did not compile an APK. CI behavior is not claimed validated until the revised workflow itself runs.
+The historical run [48459050596](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596) passed project detection but skipped Android toolchain/build steps; it did not compile an APK. Run [48554003798](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48554003798) passed docs validation and pinned Markdown lint and skipped APK assembly on an earlier version of the workflow. The latest local workflow adds equivalent lint plus stricter project detection; it passed local documentation validation, markdownlint-cli2 0.18.1 and YAML parsing, but still needs its own GitHub Actions run after push.
 
 ## Files delivered/integrated
 
@@ -70,7 +70,7 @@ The historical run [48459050596](https://github.com/siddharth7435/CineMaX-VR/act
 - **Desk research/design:** selected integration architecture, one decoder/two eye sampling, processor strategy, Cardboard as the app's single tracking source, target metrics and toolchain assembly.
 - **Experimentally verified:** none in this repository for app/build/runtime behavior. No Android project or actual APK exists.
 - **Unknown:** exact Gradle project compatibility, Cardboard/GLES context and optical correctness, quaternion JNI ordering until pinned sample is checked, media codec support, DSP CPU/group delay, wired/Bluetooth AV offsets, sensor drift/latency, frame pacing, thermal behavior, battery use and comfort on the target device.
-- **Drive/Git state:** preserve the existing root and branch; do not infer historical commit state from earlier notes. Record actual commit and verify uploads after completion.
+- **Drive/Git state:** the existing remote branch contained Prompt 01/01.1 history (`818bcd0`, `8809d4c`, `af9a12c`, `ffe25e9`), discovered after a non-fast-forward push rejection. Those commits were inspected and preserved by merging remote history into the active local branch. Existing Drive root is unchanged. Six new design/review docs plus revised `TECH_DECISIONS.md` were already uploaded and verified; additional revised document copies and the workflow snapshot were uploaded in the current continuation and their names/IDs/parents verified by Drive search. Final review/status/changelog/index sync plus integrated Git push and latest CI are still pending.
 
 ## Prompt 02 gate
 

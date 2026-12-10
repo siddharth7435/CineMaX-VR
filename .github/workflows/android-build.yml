@@ -34,6 +34,18 @@ jobs:
           python-version: "3.12"
       - name: Validate required docs and local links
         run: python3 scripts/validate_docs.py
+      - name: Set up Node.js for pinned Markdown lint
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Markdown lint
+        run: npx --yes markdownlint-cli2@0.18.1 "**/*.md"
+      - name: State clearly that docs validation is not an APK build
+        run: |
+          {
+            echo '## Documentation validation'
+            echo 'Documentation checks ran. This job does **not** compile an Android APK.'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   project-state:
     name: Determine whether Android assembly is expected

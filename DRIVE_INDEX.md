@@ -27,27 +27,43 @@
 | `10_BACKUPS` | `1IwhQgYlmJZ5NBMQ_5D3bJJLKcSmF4ymG` | https://drive.google.com/drive/folders/1IwhQgYlmJZ5NBMQ_5D3bJJLKcSmF4ymG | Backups |
 | `11_REFERENCE_MATERIAL` | `14ZkjswznxZKj1KoQWxBUMHTCFNZ4KTaq` | https://drive.google.com/drive/folders/14ZkjswznxZKj1KoQWxBUMHTCFNZ4KTaq | Third-party references/licences |
 
-## Prompt 01.1 documents — Drive links
+## Prompt 01.1 new-document Drive links (verified)
 
-New document uploads will be added here after upload IDs are returned and verified. GitHub links are included immediately for navigation. The source of truth remains the repository.
+The six new design/review documents were uploaded to the existing folders. Google Drive search returned the IDs and destination parents below. GitHub remains authoritative.
 
 | Document | GitHub source | Drive copy |
 |---|---|---|
-| `AUDIO_PIPELINE_DESIGN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/AUDIO_PIPELINE_DESIGN.md) | Pending upload |
-| `HEAD_TRACKING_DESIGN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/HEAD_TRACKING_DESIGN.md) | Pending upload |
-| `BUILD_TOOLCHAIN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/BUILD_TOOLCHAIN.md) | Pending upload |
-| `PERFORMANCE_VALIDATION.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PERFORMANCE_VALIDATION.md) | Pending upload |
-| `CI_STRATEGY.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/CI_STRATEGY.md) | Pending upload |
-| `PROMPT_01_1_REVIEW_REPORT.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PROMPT_01_1_REVIEW_REPORT.md) | Pending upload |
+| `AUDIO_PIPELINE_DESIGN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/AUDIO_PIPELINE_DESIGN.md) | [Open](https://docs.google.com/document/d/1fIXKI7Wu4Gg9UAWxXiVCEaiv9DtA203B0uEqSz9nY34/edit) |
+| `HEAD_TRACKING_DESIGN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/HEAD_TRACKING_DESIGN.md) | [Open](https://docs.google.com/document/d/1xoLi5CtYv758ZZ7tXL3ZO6qS3U_9pTu9DgxLjBObMw4/edit) |
+| `BUILD_TOOLCHAIN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/BUILD_TOOLCHAIN.md) | [Open](https://docs.google.com/document/d/1wJBFSf1HdN4fCrkBz5O8gSPyWmHhbgxtxb0f9J8Aa5E/edit) |
+| `PERFORMANCE_VALIDATION.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PERFORMANCE_VALIDATION.md) | [Open](https://docs.google.com/document/d/14ox_YIHEp_q5BA8lq75BcctwTaCXYL0lrZBODw-Nqkc/edit) |
+| `CI_STRATEGY.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/CI_STRATEGY.md) | [Open](https://docs.google.com/document/d/1ykMRn62kDZ4oRS7d6gTsU6hJeee_tj1f-uiP7ZOmoOk/edit) |
+| `PROMPT_01_1_REVIEW_REPORT.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PROMPT_01_1_REVIEW_REPORT.md) | [Open](https://docs.google.com/document/d/16u6BxRCHIjUoXHPvbVxLNgZblpA1iySG01_6NlVhY9A/edit) |
 
-## Existing Prompt 01 copies
+## Prompt 01.1 revised existing-document copies
 
-Previously uploaded files have Drive document IDs in the retained project history; this Prompt 01.1 sync will update existing copies rather than create another project root. The revised index and updated source files will be uploaded to the existing root/subfolders. Any Drive file not returned by the connector will be reported as not verified instead of guessing an ID.
+Original Prompt 01 copies remain as historical snapshots. The links below point to newly uploaded Prompt 01.1 revisions; Drive search verified each file name, ID, and destination folder.
+
+| Document | Revised Drive copy | Status |
+|---|---|---|
+| `TECH_DECISIONS.md` | [Open](https://docs.google.com/document/d/1zuqgPHkcddhbmuYJjATBZyAPBHpWgc0JTJs8sKmbu4s/edit) | Previously uploaded and listing verified |
+| `README.md` | [Open](https://docs.google.com/document/d/1qdu75Osio0N5FeDeVgPlOmdoOP_wTNVd0cQphT5_aek/edit) | Verified by Drive listing |
+| `PROJECT_MASTER.md` | [Open](https://docs.google.com/document/d/1pxcfjAbapLDVctwPfRlyn7bbvXdLK_DSrdiSPmTPUi8/edit) | Verified by Drive listing |
+| `DEVICE_PROFILE.md` | [Open](https://docs.google.com/document/d/1_s2f4osTqRMMJuziUvZXdLJYBJx9IEwMhXrF-L8d-I0/edit) | Verified by Drive listing |
+| `KNOWN_ISSUES.md` | [Open](https://docs.google.com/document/d/11zrFDvQUHlmTO-aFLhJ8AjIDtqfKLltOkU8XVbzHjK8/edit) | Verified by Drive listing |
+| `ARCHITECTURE.md` | [Open](https://docs.google.com/document/d/1nRjWtBKfLicy4nezeCV8TcNtHPqM_ht3QECdNGaBozM/edit) | Verified by Drive listing |
+| `TECH_RESEARCH.md` | [Open](https://docs.google.com/document/d/1ZD8g19xXt_3h7_sugZYcNDHvUMabOnRTU8_P_FKXVRE/edit) | Verified by Drive listing |
+| `PERFORMANCE_PLAN.md` | [Open](https://docs.google.com/document/d/1P4Pm4K42ZM9A6gHCeuBwaWrAVhZxLbObrb2lJ02wEGw/edit) | Verified by Drive listing |
+| `DEVELOPMENT_ROADMAP.md` | [Open](https://docs.google.com/document/d/1gqP1HNZCK7qpX1Y5231JILAinG5wqqY-cyhc5XdNj8o/edit) | Verified by Drive listing |
+| `RISK_REGISTER.md` | [Open](https://docs.google.com/document/d/11UrAxMSL-s3foniWfR_IdzdOZR39c_iMhFbvtYWk7cM/edit) | Verified by Drive listing |
+| `TEST_STRATEGY.md` | [Open](https://docs.google.com/document/d/1hWnsTigRoTKWsdhgLBY6ILtcV13ScxsIAK4JpMGSL7M/edit) | Verified by Drive listing |
+| `CI_STRATEGY.md` (latest revision) | [Open](https://docs.google.com/document/d/1fIpE8vXLGtejr3YuM6cOnSJ0zIaCOI-AutQ0rFG_KsQ/edit) | Verified by Drive listing |
+| `.github/workflows/android-build.yml` | [Open](https://drive.google.com/file/d/164yaV31IDh_WhtoIsIhCMYgakT3f-9rQ/view) | Verified by Drive listing |
+| `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `CHANGELOG.md`, `DRIVE_INDEX.md` | Pending | Final versions will be synced after CI/push status is recorded |
 
 ## Sync policy
 
-- GitHub repository is authoritative for text/source and history.
-- Drive mirrors the reviewed documents, assets, logs and actual build artifacts.
-- Prompt 01.1 files go to the existing appropriate folders: control/report → `00_PROJECT_CONTROL`, research/report → `01_RESEARCH`, architecture/design/toolchain → `02_ARCHITECTURE`, audio design → `06_AUDIO`, validation strategy → `07_TESTING`.
-- Update file contents in place where the existing document ID is known; upload only the six new docs. Verify each new or updated Drive file by listing/searching it after upload.
+- GitHub is authoritative for source and history; Drive mirrors reviewed docs, assets, test evidence and actual builds.
+- Prompt 01.1 files use existing folders: control → `00_PROJECT_CONTROL`, research → `01_RESEARCH`, architecture → `02_ARCHITECTURE`, audio → `06_AUDIO`, validation → `07_TESTING`.
+- Preserve the existing Drive root and prior Prompt 01 copies; clearly identify current revised copies and verify links before marking them complete.
 - Never claim an APK/build artifact exists unless an actual successful Gradle build produced it.

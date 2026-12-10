@@ -8,8 +8,8 @@
 
 On every push, pull request, or manual workflow dispatch, `docs-validation` runs:
 
-1. Pinned Markdown lint (`markdownlint-cli2` 0.18.1, config in `.markdownlint-cli2.jsonc`).
-2. `scripts/validate_docs.py`: required Prompt 01/01.1 files exist, headings are present, repository structure and workflow are present, no unexpected Android project claim/false APK evidence.
+1. `scripts/validate_docs.py`: required Prompt 01/01.1 files exist, headings and local links are checked, and key review assertions/workflow markers are present.
+2. Pinned Markdown lint (`markdownlint-cli2` 0.18.1, config in `.markdownlint-cli2.jsonc`).
 3. The `project-state` job records a visible job summary saying **documentation-only — no APK compilation was attempted** when no Gradle Android project is found.
 
 In auto mode without Android project files, the Android build job is intentionally not scheduled. The workflow's name and job summary make that state clear. This is not an APK build result and must not be used as an APK status badge.
