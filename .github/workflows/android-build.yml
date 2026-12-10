@@ -1,0 +1,126 @@
+name: CINEMAX CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto = build only when an Android project exists; docs = docs only; android = require and build APK"
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - docs
+          - android
+  push:
+    branches:
+      - main
+      - "arena/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-validation:
+    name: Documentation validation (not an APK build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate required docs and local links
+        run: python3 scripts/validate_docs.py
+
+  project-state:
+    name: Determine whether Android assembly is expected
+    runs-on: ubuntu-latest
+    outputs:
+      android_ready: ${{ steps.detect.outputs.android_ready }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Detect project and enforce requested mode
+        id: detect
+        env:
+          REQUESTED_MODE: ${{ github.event.inputs.mode || 'auto' }}
+        shell: bash
+        run: |
+          has_settings=false
+          has_wrapper=false
+          has_app=false
+          [[ -f settings.gradle || -f settings.gradle.kts ]] && has_settings=true
+          [[ -f gradlew && -f gradle/wrapper/gradle-wrapper.properties ]] && has_wrapper=true
+          [[ -f app/build.gradle || -f app/build.gradle.kts ]] && has_app=true
+
+          if [[ "$has_settings" == true && "$has_wrapper" == true && "$has_app" == true ]]; then
+            project=true
+          else
+            project=false
+          fi
+
+          if [[ "$REQUESTED_MODE" == "android" && "$project" != true ]]; then
+            echo "ERROR: mode=android was requested but a complete Gradle Android project was not found (settings file, wrapper, app module required)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          if [[ "$REQUESTED_MODE" == "docs" ]]; then
+            echo 'android_ready=false' >> "$GITHUB_OUTPUT"
+            echo '## Documentation-only run' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Docs validation runs; no APK compilation is requested or attempted.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$project" == true ]]; then
+            echo 'android_ready=true' >> "$GITHUB_OUTPUT"
+            echo '## Android project detected' >> "$GITHUB_STEP_SUMMARY"
+            echo 'The Android build job will execute Gradle checks and assembleDebug.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'android_ready=false' >> "$GITHUB_OUTPUT"
+            echo '## Documentation-only state — no Android project' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Docs validation ran. No APK compilation was attempted; this is not an APK build result.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  android-build:
+    name: Android checks and debug APK assembly
+    needs:
+      - docs-validation
+      - project-state
+    if: needs.docs-validation.result == 'success' && needs.project-state.outputs.android_ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install pinned Android SDK/NDK components
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "cmake;3.22.1"
+      - name: Verify pinned Gradle wrapper
+        shell: bash
+        run: |
+          grep -q 'gradle-9\.4\.1-.*\.zip' gradle/wrapper/gradle-wrapper.properties || {
+            echo 'Expected Gradle wrapper 9.4.1 per BUILD_TOOLCHAIN.md' >&2
+            exit 1
+          }
+      - name: Run Android checks and assemble debug APK
+        shell: bash
+        run: ./gradlew --no-daemon test lint assembleDebug
+      - name: Upload assembled APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinemax-vr-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
