@@ -51,10 +51,11 @@ Prompt 01.1 resolves three conflicting recommendations in the Prompt 01 package:
 
 ## 5. Repository/workflow state and completed validation
 
-- User-specified active branch: `arena/a5076b0d-cinemax-vr`, base `3660291476ba147eefc80b588b48495ca1a96eda`.
-- Current inspection found HEAD at that initial commit; Prompt 01 documents were already present in the working tree as untracked/modified. Current refs do not contain historical SHAs mentioned by earlier session notes. This review preserves the files and must record the actual pushed state rather than assuming earlier commit history.
-- Historical Actions run `48459050596` succeeded with no Gradle project and skipped Android steps; it was a docs/project-detection no-op, not an APK build.
-- At report creation: docs are written but final validation, commit/push and Drive synchronization have not yet occurred. Status must be updated after those operations.
+- Active branch: `arena/a5076b0d-cinemax-vr`; initial workspace base `3660291476ba147eefc80b588b48495ca1a96eda`.
+- A non-fast-forward push exposed existing remote Prompt 01/01.1 history (`818bcd0`, `8809d4c`, `af9a12c`, `ffe25e9`). These commits and their useful work were inspected and preserved by merging remote history. Current corrections were pushed on the same branch at `b03cdaf`.
+- Local checks passed: `python3 scripts/validate_docs.py`, `markdownlint-cli2` 0.18.1, YAML parse of all workflow jobs, and `git diff --check`.
+- Current workflow run [48573176887](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48573176887) succeeded for `b03cdaf`: docs validation and Markdown lint passed; project detector reported documentation-only/no project and APK assembly was skipped. It is not an APK build. Earlier run `48459050596` was likewise a no-op.
+- Existing Drive root is unchanged. Current Prompt 01.1 document copies and verification status are cataloged in `DRIVE_INDEX.md`; Drive listing/search is used to verify names, IDs and destination parents. No build/APK artifact is present.
 
 ## 6. Not completed / not claimed
 

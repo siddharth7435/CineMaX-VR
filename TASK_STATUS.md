@@ -14,10 +14,10 @@
 | 6 | Create five technical docs + review report | ✅ Done | Six requested documents present. |
 | 7 | Integrate master docs, workflow and consistency | ✅ Done | Architecture, research, roadmap, risks, tests, status, known issues, README, workflow and Drive index revised. |
 | 8 | Local documentation validation | ✅ Passed | `python3 scripts/validate_docs.py`, markdownlint-cli2 0.18.1, workflow YAML parse, and `git diff --check` passed against current docs/workflow. This does not compile Android. |
-| 9 | Historical GitHub Actions validation | ✅ Verified (older commit) | Run [48554003798](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48554003798) succeeded docs validation + markdownlint and skipped APK assembly because no project. It was not an APK build. This was before the latest local workflow edits. |
-| 10 | Commit/push current branch | ⏳ In progress | Local Prompt 01.1 commit `7d0315f`; merged preserved remote history in `d1ce5ae`. Push of integrated state still required. Stay on existing branch only. |
-| 11 | Update Drive index, sync revised files and verify | ⏳ In progress | Six new documents and revised `TECH_DECISIONS.md` were previously verified. Revised copies of architecture/research/performance/roadmap/risk/test/README/master/device/known issues/CI strategy/workflow were uploaded; Drive search verified all 12 names, IDs and destination parents. Need sync final task/report/changelog/index state. Existing root only. |
-| 12 | Recommend READY/NOT READY for Prompt 02 | ⏳ Final report | Recommendation is in `PROMPT_01_1_REVIEW_REPORT.md`; no Prompt 02 implementation. |
+| 9 | GitHub Actions validation | ✅ Passed (docs-only) | Run [48573176887](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48573176887) at `b03cdaf`: docs validation + markdownlint passed; no Android project detected; APK build explicitly skipped. Not an APK build. |
+| 10 | Commit/push current branch | ✅ Pushed | Local correction commit `7d0315f`, history integration `d1ce5ae`, and pushed follow-up `b03cdaf` on the existing branch. Prior remote history is preserved. |
+| 11 | Update Drive index, sync revised files and verify | ✅ Complete | Six new design/review docs, revised `TECH_DECISIONS.md`, twelve other revised copies, final report, final research report and changelog are uploaded/listed in the existing root. The Drive index is updated in place and read back. No new root created. |
+| 12 | Recommend READY/NOT READY for Prompt 02 | ✅ Done | Recommendation is **READY WITH GATES** for Prompt 02's skeleton/build only after user acceptance; no Prompt 02 implementation has started. |
 
 ## Branch/history reconciliation
 
@@ -31,7 +31,7 @@
 | Stage | Status |
 |---|---|
 | 01 Infrastructure/research/architecture | Prompt 01 baseline retained |
-| 01.1 Independent technical review corrections | Documentation complete; final push/CI/Drive verification in progress |
+| 01.1 Independent technical review corrections | ✅ Complete; branch pushed, docs CI passed, Drive mirrors/index verified |
 | 02 Project skeleton + actual APK build | Not started; do not start in this task |
 | 03–18 | Planned only |
 

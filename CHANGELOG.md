@@ -19,9 +19,10 @@ All notable project changes are recorded here (UTC). No application build has sh
 
 ### Evidence / not performed
 - Official source references are recorded in the technical docs.
-- No app source, Gradle project, APK, emulator run or physical-device test was added/performed.
-- All performance, audio, tracking and device values remain targets or unknowns, never reported as test results.
-- Prompt 01 historical Actions run `48459050596` skipped Android build steps; it was not an APK build.
+- Local docs validation, pinned markdownlint-cli2 0.18.1, workflow YAML parsing, and `git diff --check` passed.
+- Current workflow run [48573176887](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48573176887) passed docs validation/lint on `b03cdaf` and explicitly skipped APK assembly because no project exists. It is not an APK build. Historical run `48459050596` was also only a project-detection no-op.
+- Prior Prompt 01/01.1 branch history was preserved and the integrated changes were pushed to the existing branch. The existing Drive root was retained; current Prompt 01.1 document mirrors are linked in `DRIVE_INDEX.md`, and their names/IDs/destination parents were checked by Drive listing/search. The existing Drive index was refreshed in place and read back.
+- No app source, Gradle project, APK, emulator run or physical-device test was added/performed. All performance/audio/tracking/device values remain targets or unknowns, not test results.
 
 ## Prompt 01 — Infrastructure, Research & Architecture (2026-12-10)
 

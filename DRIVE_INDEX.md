@@ -37,8 +37,8 @@ The six new design/review documents were uploaded to the existing folders. Googl
 | `HEAD_TRACKING_DESIGN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/HEAD_TRACKING_DESIGN.md) | [Open](https://docs.google.com/document/d/1xoLi5CtYv758ZZ7tXL3ZO6qS3U_9pTu9DgxLjBObMw4/edit) |
 | `BUILD_TOOLCHAIN.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/BUILD_TOOLCHAIN.md) | [Open](https://docs.google.com/document/d/1wJBFSf1HdN4fCrkBz5O8gSPyWmHhbgxtxb0f9J8Aa5E/edit) |
 | `PERFORMANCE_VALIDATION.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PERFORMANCE_VALIDATION.md) | [Open](https://docs.google.com/document/d/14ox_YIHEp_q5BA8lq75BcctwTaCXYL0lrZBODw-Nqkc/edit) |
-| `CI_STRATEGY.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/CI_STRATEGY.md) | [Open](https://docs.google.com/document/d/1ykMRn62kDZ4oRS7d6gTsU6hJeee_tj1f-uiP7ZOmoOk/edit) |
-| `PROMPT_01_1_REVIEW_REPORT.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PROMPT_01_1_REVIEW_REPORT.md) | [Open](https://docs.google.com/document/d/16u6BxRCHIjUoXHPvbVxLNgZblpA1iySG01_6NlVhY9A/edit) |
+| `CI_STRATEGY.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/CI_STRATEGY.md) | [Open — revised](https://docs.google.com/document/d/1fIpE8vXLGtejr3YuM6cOnSJ0zIaCOI-AutQ0rFG_KsQ/edit) |
+| `PROMPT_01_1_REVIEW_REPORT.md` | [Open](https://github.com/siddharth7435/CineMaX-VR/blob/arena/a5076b0d-cinemax-vr/PROMPT_01_1_REVIEW_REPORT.md) | [Open — final](https://docs.google.com/document/d/1Epw9Xy5NT5ievWTgfqaKSqrQ05iWFiYzPYHbdjEMv1k/edit) |
 
 ## Prompt 01.1 revised existing-document copies
 
@@ -59,7 +59,10 @@ Original Prompt 01 copies remain as historical snapshots. The links below point 
 | `TEST_STRATEGY.md` | [Open](https://docs.google.com/document/d/1hWnsTigRoTKWsdhgLBY6ILtcV13ScxsIAK4JpMGSL7M/edit) | Verified by Drive listing |
 | `CI_STRATEGY.md` (latest revision) | [Open](https://docs.google.com/document/d/1fIpE8vXLGtejr3YuM6cOnSJ0zIaCOI-AutQ0rFG_KsQ/edit) | Verified by Drive listing |
 | `.github/workflows/android-build.yml` | [Open](https://drive.google.com/file/d/164yaV31IDh_WhtoIsIhCMYgakT3f-9rQ/view) | Verified by Drive listing |
-| `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `CHANGELOG.md`, `DRIVE_INDEX.md` | Pending | Final versions will be synced after CI/push status is recorded |
+| `FINAL_RESEARCH_REPORT.md` | [Open — final](https://docs.google.com/document/d/1M7y-_HMz8Nbro7jKCfqzxInvaVNCVRAeuXpYRyBaWaQ/edit) | Verified by Drive listing |
+| `CHANGELOG.md` | [Open — final](https://docs.google.com/document/d/1K8WCXcykgFql8IYWKTrl52EI7xumS4HavggVlbWYpIQ/edit) | Verified by Drive listing |
+| `TASK_STATUS.md` | [Open — final recommendation](https://docs.google.com/document/d/1D4uX5dHN1yVLQBht0fvZH6MOc3JtoA-dM4CYu3tDy6s/edit) | Verified by Drive listing |
+| `DRIVE_INDEX.md` | [Existing index](https://docs.google.com/document/d/1kcRuYKiKPtixZTweIG00KVYwSV6qPV98/edit) | Updated in place; read-back verified |
 
 ## Sync policy
 
