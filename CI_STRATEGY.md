@@ -34,9 +34,11 @@ If `mode=android` is explicitly requested before a valid Android project exists,
 - Missing APK after a successful assemble task fails artifact upload.
 - Documentation-only state never reports `assembleDebug` success.
 
-## Current observed run and truthful status
+## Current observed runs and truthful status
 
-Earlier Prompt 01 run `48459050596` returned success while skipping JDK/Gradle/SDK/APK steps. This was a misleading “successful workflow” for an Android build and is superseded by this two-state design. It was only a workflow no-op check, not an APK compilation. Prompt 01.1 will run docs validation; an Android build remains **not attempted** until Stage 02 introduces the project.
+Earlier Prompt 01 run `48459050596` returned success while skipping JDK/Gradle/SDK/APK steps. It was only a project-detection/no-op check, not an APK compilation.
+
+On the reviewed workflow revision `e38e47a`, auto-mode run [48574422214](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48574422214) passed documentation validation and Markdown lint, detected that no complete Android project exists, and skipped APK assembly. A separate manual `mode=android` run [48574427467](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48574427467) failed at project detection as required because no Gradle settings/wrapper/app module exists; docs validation passed and Android assembly was skipped. This expected failure confirms that an explicitly expected APK build cannot silently pass without a project. Neither run compiled an APK.
 
 ## Sources / rationale
 

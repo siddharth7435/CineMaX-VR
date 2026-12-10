@@ -1,6 +1,6 @@
 # TASK_STATUS — CINEMAX VR Prompt 01.1
 
-> Prompt 01.1 documentation is complete in the working tree. Final GitHub workflow run, branch push, and Drive mirror verification are in progress. No Prompt 02 work has started.
+> Prompt 01.1 documentation, validation, CI mode verification, branch push, and Drive mirror/index refresh are complete. No Prompt 02 work has started.
 
 ## Prompt 01.1 deliverables and current status
 
@@ -14,16 +14,16 @@
 | 6 | Create five technical docs + review report | ✅ Done | Six requested documents present. |
 | 7 | Integrate master docs, workflow and consistency | ✅ Done | Architecture, research, roadmap, risks, tests, status, known issues, README, workflow and Drive index revised. |
 | 8 | Local documentation validation | ✅ Passed | `python3 scripts/validate_docs.py`, markdownlint-cli2 0.18.1, workflow YAML parse, and `git diff --check` passed against current docs/workflow. This does not compile Android. |
-| 9 | GitHub Actions validation | ✅ Passed (docs-only) | Run [48573176887](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48573176887) at `b03cdaf`: docs validation + markdownlint passed; no Android project detected; APK build explicitly skipped. Not an APK build. |
-| 10 | Commit/push current branch | ✅ Pushed | Local correction commit `7d0315f`, history integration `d1ce5ae`, and pushed follow-up `b03cdaf` on the existing branch. Prior remote history is preserved. |
-| 11 | Update Drive index, sync revised files and verify | ✅ Complete | Six new design/review docs, revised `TECH_DECISIONS.md`, twelve other revised copies, final report, final research report and changelog are uploaded/listed in the existing root. The Drive index is updated in place and read back. No new root created. |
+| 9 | GitHub Actions validation | ✅ Passed + expected failure verified | Auto run [48574422214](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48574422214) at `e38e47a`: docs validation/lint passed, no project detected, APK skipped. Manual `mode=android` run [48574427467](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48574427467) correctly failed project detection without a Gradle project. Neither is an APK build. |
+| 10 | Commit/push current branch | ✅ Pushed | Final branch tip `e38e47a` is pushed (core docs `7d0315f`, history merge `d1ce5ae`, follow-ups `b03cdaf`, `b616881`, and CI mode correction `e38e47a`). Prior remote history is preserved. |
+| 11 | Update Drive index, sync revised files and verify | ✅ Complete | Final CI strategy, workflow, review report, research report and changelog copies uploaded and Drive listing-verified in their existing folders. Task status and index are refreshed next; existing root/index retained. |
 | 12 | Recommend READY/NOT READY for Prompt 02 | ✅ Done | Recommendation is **READY WITH GATES** for Prompt 02's skeleton/build only after user acceptance; no Prompt 02 implementation has started. |
 
 ## Branch/history reconciliation
 
 - Active branch is `arena/a5076b0d-cinemax-vr`; current repository branch history was fetched after a non-fast-forward push rejection.
 - Remote history contained Prompt 01 commits `818bcd0`, `8809d4c`, and Prompt 01.1 commits `af9a12c`, `ffe25e9`. These and their Drive/CI records were inspected and retained as ancestors, not overwritten.
-- Local correction commit: `7d0315f`; history integration commit: `d1ce5ae` (local until pushed).
+- Correction commit `7d0315f` and history integration commit `d1ce5ae` are ancestors of the pushed branch tip. Latest pushed CI mode correction: `e38e47a`.
 - The current branch's prior CI/Drive work was verified from `gh` and Google Drive listings; see the review report and Drive index.
 
 ## Stage tracker
