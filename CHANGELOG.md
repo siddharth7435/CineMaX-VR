@@ -22,8 +22,8 @@ All notable project changes are recorded here. Dates use UTC. This project has n
 
 - Local consistency validator passed: 19 required paths, internal links and architecture decision markers.
 - Markdown lint passed with pinned markdownlint-cli2 0.18.1; workflow YAML parsed successfully.
-- Local CI-equivalent checks passed; hosted GitHub Actions run remains pending.
-- Six new Drive docs and revised `TECH_DECISIONS.md` uploaded and destination listings verified; remaining revised documents/index synchronization pending after connector rate limit.
+- Local consistency/Markdown/YAML checks passed. GitHub Actions run [48554003798](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48554003798) passed docs validation; no Android project was detected and no APK was attempted.
+- Six new Drive docs and revised `TECH_DECISIONS.md` uploaded and destination listings verified; the existing Drive index was updated in place and read-back verified. Remaining revised document copies are pending after the connector upload rate limit.
 - No Android build, APK, device experiment or performance test has run.
 
 ## [Unreleased] — Prompt 01: Infrastructure, Research & Architecture (2026-12-10)

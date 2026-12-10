@@ -13,9 +13,9 @@
 | 5 | Define measurable performance validation | ✅ Targets/protocol documented | `PERFORMANCE_VALIDATION.md`; all target values unmeasured |
 | 6 | Create five technical docs + review report | ✅ Complete | All six requested new documents are present, including `PROMPT_01_1_REVIEW_REPORT.md` |
 | 7 | Update master docs/workflow and consistency | ✅ Complete | Master docs, integration set, workflow, Drive index and local validator updated; local consistency checks passed |
-| 8 | Run docs validation / validate workflow syntax | ✅ Local pass | `scripts/validate_docs.py`, markdownlint-cli2 v0.18.1, and YAML parse passed; hosted GitHub Actions run still pending |
-| 9 | Commit and push current branch | ⬜ Not run | Only `arena/a5076b0d-cinemax-vr`; origin confirmed |
-| 10 | Update Drive index/upload revisions/verify | ⚠️ Partial | Six new documents plus revised `TECH_DECISIONS.md` uploaded and folder listings verified; remaining revised-copy uploads were blocked by the connector file-upload rate limit. Existing root preserved; no new Drive root created |
+| 8 | Run docs validation / validate workflow syntax | ✅ Passed | Local validator, markdownlint-cli2 v0.18.1, YAML parse; GitHub Actions run [48554003798](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48554003798) passed docs validation and explicitly skipped APK build (no project) |
+| 9 | Commit and push current branch | ✅ Pushed | `af9a12c` on `arena/a5076b0d-cinemax-vr`; rebased onto remote Prompt 01 history before push |
+| 10 | Update Drive index/upload revisions/verify | ⚠️ Partial | Six new documents plus revised `TECH_DECISIONS.md` uploaded and folder listings verified; existing Drive index updated in place and read-back verified. Remaining revised-copy uploads were blocked by the connector file-upload rate limit. Existing root preserved; no new Drive root created |
 | 11 | Recommend READY/NOT READY for Prompt02 | ⬜ Pending | Based on audits, evidence, CI, Git and Drive verification |
 
 ## Stage tracker

@@ -63,7 +63,8 @@ The prior Prompt 01 links above remain valid but refer to earlier revisions unti
 | GitHub file | Current Prompt 01.1 Drive copy | Sync status |
 |---|---|---|
 | `TECH_DECISIONS.md` | [Open](https://docs.google.com/document/d/1zuqgPHkcddhbmuYJjATBZyAPBHpWgc0JTJs8sKmbu4s/edit) | Uploaded and destination listing verified |
-| `README.md`, `PROJECT_MASTER.md`, `ARCHITECTURE.md`, `TECH_RESEARCH.md`, `PERFORMANCE_PLAN.md`, `DEVELOPMENT_ROADMAP.md`, `RISK_REGISTER.md`, `TEST_STRATEGY.md`, `KNOWN_ISSUES.md`, `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `DRIVE_INDEX.md`, `CHANGELOG.md` | Pending links | Revised copies not yet uploaded/verified |
+| `DRIVE_INDEX.md` | [Open](https://docs.google.com/document/d/1kcRuYKiKPtixZTweIG00KVYwSV6qPV98/edit) | Updated in place; read-back verified |
+| `README.md`, `PROJECT_MASTER.md`, `ARCHITECTURE.md`, `TECH_RESEARCH.md`, `PERFORMANCE_PLAN.md`, `DEVELOPMENT_ROADMAP.md`, `RISK_REGISTER.md`, `TEST_STRATEGY.md`, `KNOWN_ISSUES.md`, `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `CHANGELOG.md` | Pending links | Revised copies not yet uploaded/verified |
 
 The six new Prompt 01.1 design/review documents above were uploaded as Google Docs; their destination folders and file IDs were verified via Drive listings. The old Prompt 01 copies remain intact.
 

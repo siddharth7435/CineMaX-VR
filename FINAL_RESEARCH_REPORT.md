@@ -71,10 +71,11 @@ Revised integration docs: `ARCHITECTURE.md`, `TECH_DECISIONS.md`, `TECH_RESEARCH
 
 ### Not performed
 
-- No Android compile, APK, emulator, app installation, CI run for this revision, physical Redmi Note 10 test, Cardboard viewer test, audio-route capture, AV-sync test, HRTF listening test, motion-to-photon measurement, benchmark, thermal or battery measurement.
+- No Android compile, APK, emulator, app installation, physical Redmi Note 10 test, Cardboard viewer test, audio-route capture, AV-sync test, HRTF listening test, motion-to-photon measurement, benchmark, thermal or battery measurement.
+- GitHub Actions run [48554003798](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48554003798) passed docs validation/project detection and explicitly skipped APK assembly because there is no Android project. It is not an APK build.
 - Exact pinned dependency graph and Cardboard renderer/context integration remain unverified.
-- Six new documents plus the revised `TECH_DECISIONS.md` copy were uploaded and destination listings verified. Remaining revised Prompt 01 copies and the final Drive index sync are pending because the Drive connector rate-limited further uploads during this turn.
-- Current branch push must not be reported complete until Git confirms success.
+- Six new documents plus the revised `TECH_DECISIONS.md` copy were uploaded and destination listings verified; the existing Drive index was updated in place and read back successfully. Remaining revised Prompt 01 document copies are pending because the Drive connector rate-limited further file uploads during this turn.
+- Commit `af9a12c` is pushed to the existing branch `arena/a5076b0d-cinemax-vr`.
 
 ## 7. Evidence and primary sources
 
