@@ -1,81 +1,93 @@
-# TECH_RESEARCH — Technology-by-Technology Findings
+# TECH_RESEARCH — Technical Findings and Corrections (as of 2026-12-10)
 
 > Evidence grades: **[OFFICIAL]** officially documented · **[VERIFIED]** experimentally verified in this project · **[DESK]** desk-researched but untested · **[UNKNOWN]** requires validation.
-> No item in this project is [VERIFIED] yet — no code has been compiled or run. Anything claiming otherwise would be fabrication.
+> **No Android app code has been compiled or run. There are no [VERIFIED] device/application findings.** The earlier Prompt 01 recommendations for AGP 8.13, app-owned sensor fusion and Oboe movie output are superseded by the records below.
 
----
+## 1. Build toolchain: AGP/Cardboard compatibility
 
-## 1. Kotlin & Android SDK
+- **[OFFICIAL]** Android Gradle Plugin 9.2.0 release notes set minimum/default Gradle 9.4.1, JDK 17, SDK Build Tools 36.0.0; max supported API 37.0; KGP runtime dependency 2.2.10.
+- **[OFFICIAL]** Cardboard v1.35.0 release notes state its Android Gradle Plugin was upgraded from 8.13.1 to 9.2.0 and note Android Studio Panda 2025.3.x may be required. Cardboard v1.36.0 is the current tag checked on the review date; its Android sample uses compileSdk/targetSdk 35, minSdk 26, Java 17 and `:sdk` native module.
+- **Correction:** do not pair AGP 9.2.0 with Gradle 8.13. The pinned stack is AGP 9.2.0 / Gradle 9.4.1 / JDK17. Full rationale and all pins: `BUILD_TOOLCHAIN.md`.
+- **[DESK]** Use AGP built-in Kotlin and avoid applying `org.jetbrains.kotlin.android`; pin Compose compiler plugin 2.2.10, BOM 2026.12.00, Media3 1.11.1, Cardboard v1.36.0, NDK 28.2.13676358 and CMake 3.22.1. This exact whole-project dependency graph remains unbuilt.
 
-- **[OFFICIAL]** Kotlin is the standard Android language; AGP 9.x (2026) ships built-in Kotlin support (KGP 2.2.10+ runtime, default 2.4.20 in AGP 9.6+). AGP 8.13 (Sep 2025) requires Gradle 8.13, API 36.1. AGP 9.0 (Jan 2026) requires Gradle 9.1.0. Sources: developer.android.com (Kotlin support matrix; migrate-to-built-in-kotlin; AGP release notes).
-- **[DESK]** Recommendation: **AGP 8.13 + Gradle 8.13 + Kotlin 2.x** for Prompt 02 (stable, well-documented, matches Cardboard SDK v1.35/v1.36 build tooling which moved to AGP 9.2.0 — see §7; if Cardboard NDK is adopted, align AGP to the Cardboard sample's version). Final pin is TD-01/TD-02.
-- **[OFFICIAL]** `minSdk` floor: Cardboard SDK quickstart requires **Android 8.0 / API 26+**. Target device runs API 30/31, so this is safe.
+## 2. Jetpack Compose
 
-## 2. Jetpack Compose (UI toolkit)
+- **[OFFICIAL]** Compose library stable versions in the 2026.12.00 BOM include UI/Foundation 1.13.1 and Material3 1.5.0; Kotlin 2.0+ uses the `org.jetbrains.kotlin.plugin.compose` compiler plugin aligned to Kotlin. Source: official Compose release and BOM mapping pages.
+- **[OFFICIAL]** Media3 provides Compose/UI surface APIs; regular phone playback can use the lifecycle-aware Player surface. CINEMAX VR's stereo scene remains a GLES renderer, not a composable canvas.
+- **[DESK]** Compose is for lobby/library/seat map/settings/controls/interval UI; immutable state/intents bridge to player and native renderer.
 
-- **[OFFICIAL]** Compose BOM 2025.05.01 (Google I/O 2025) is the current stable line; Material 3 is the design system. Compose is the recommended UI toolkit for new Android apps.
-- **[OFFICIAL]** `media3-ui-compose` provides `PlayerSurface` / `ContentFrame` composables that bind a Media3 `Player` to a `SurfaceView`/`TextureView` lifecycle-aware — the idiomatic way to embed video in Compose. Source: developer.android.com/media/media3/ui/surface.
-- **[DESK]** CINEMAX VR uses Compose for all 2D UI (lobby, library, seat map, controls, settings, interval screen). The VR theatre itself is **not** Compose — it is a custom OpenGL ES scene (Compose cannot do stereo distortion-corrected 3D). The two worlds communicate via ViewModels + a shared player/session state. See ARCHITECTURE §3.
+## 3. Media3 / ExoPlayer: movie clock and decoded PCM
 
-## 3. AndroidX Media3 / ExoPlayer (playback core)
+- **[OFFICIAL]** Media3 stable line on the review date is 1.11.1; ExoPlayer delegates to injected MediaSource, renderers, sinks and LoadControl components.
+- **[OFFICIAL]** `DefaultAudioSink.Builder.setAudioProcessors()` accepts processors for PCM audio. The sink can be installed by overriding `DefaultRenderersFactory.buildAudioSink()`. Media3 docs explicitly restrict processing chains to PCM playback, not offload/passthrough; this is the supported integration layer for app-owned sample processing.
+- **[OFFICIAL]** Media3 audio-offload preferences are configurable in TrackSelectionParameters; offload and tunnelled/passthrough paths can bypass application PCM processing. Disable them when the processor path is active and retain the same PCM route for bypass.
+- **[DESK]** Select Media3 as the movie AV master: it owns demux, codec scheduling, buffers, presentation timestamps, seeks and the standard AudioTrack sink. Do not duplicate its movie audio on Oboe. The processor has not been implemented; group delay and actual output route behavior need measured tests.
+- **[OFFICIAL]** Android `AudioEffect` attaches to an audio session but availability/control/behavior is platform and effect dependent; it is not a deterministic custom HRTF engine. Use only as optional future capability, not a product requirement.
 
-- **[OFFICIAL]** Media3 (current 1.8.x line) is the maintained successor to ExoPlayer. Four surface entry points: `setVideoSurface`, `setVideoSurfaceHolder`, `setVideoSurfaceView`, `setVideoTextureView`. `SurfaceView` is preferred over `TextureView` for power, frame timing, HDR, and DRM. Source: developer.android.com/media/media3/ui/surface.
-- **[OFFICIAL]** Media3 `effect` package (`androidx.media3.effect`, v1.2.0+) provides GPU video effects (contrast/brightness/saturation via `GlEffect`) processed on GLES 3.0+ hardware — useful for future screen-glow/tonemapping passes without a custom pipeline. **[DESK]** CINEMAX VR will primarily use its own GLES renderer for the VR path; Media3 effects are a fallback for the non-VR path.
-- **[DESK]** Local-file playback via `MediaItem.fromUri(contentUri)` from MediaStore; HLS/DASH not needed for v1 (local files only).
+## 4. Oboe/AAudio/OpenAL and why they are not the movie audio pipeline
 
-## 4. OpenGL ES & the Media3 → SurfaceTexture pipeline (core architecture)
+- **[OFFICIAL]** AAudio is a PCM stream API. Android docs explicitly list compressed-audio decoding as a function it does not perform. Oboe wraps AAudio when available and falls back to OpenSL ES; Android docs deprecate OpenSL ES for new designs. Low-latency paths use a high-priority data callback, queried stream format/rate, and bounded buffers.
+- **[OFFICIAL]** Oboe/AAudio low latency depends on device, format, callback and route; Bluetooth may not support the low-latency performance mode. Actual stream parameters must be queried after open, and device route changes can change sample rate/buffer.
+- **[DESK]** Oboe is not a plug-compatible sink for Media3 decoded audio. A Media3-to-Oboe bridge needs a copied/owned PCM ring buffer, backpressure/underflow behavior, output route management and a clock/AV sync solution. A full custom audio decoder/MediaExtractor + MediaCodec + Oboe route is technically possible but too high-risk for the playback-first v1.
+- **[DESK]** OpenAL Soft also consumes application-fed audio buffers; it does not solve Media3's decoded-sample handoff or playback clock, and adds native dependency/route integration. Not selected.
+- Detailed, tested-path alternatives and Bluetooth implications: `AUDIO_PIPELINE_DESIGN.md`.
 
-- **[OFFICIAL]** `SurfaceTexture` is a surface + GLES texture pair: the producer (MediaCodec decoder) queues buffers; the app calls `updateTexImage()` on the GL thread to acquire the latest frame as a `GL_TEXTURE_EXTERNAL_OES` texture; the transform matrix from `getTransformMatrix()` must be applied when sampling. Source: Android SDK `SurfaceTexture` reference; AOSP SurfaceTexture architecture docs.
-- **[OFFICIAL]** Android supports GPU post-processing of video content (including protected content with `EGL_EXT_protected_content` / `GL_EXT_protected_textures`, OEM-dependent) — the foundation for VR video rendering. CINEMAX VR v1 uses **unprotected local files**, so this extension is not required.
-- **[DESK]** **Decode-once, render-twice is feasible and is the standard technique:** one ExoPlayer → one `SurfaceTexture` → one OES texture; the GLES renderer binds that texture and draws it twice (left-eye viewport with left-half UVs, right-eye viewport with right-half UVs) plus the distortion pass. No second decode, no frame copy. This is the central performance decision (TD-05). It must be experimentally verified in Stage 06 (frame-time + A/V sync measurement) — until then it remains [DESK], not [VERIFIED].
-- **[OFFICIAL]** OES textures require `#extension GL_OES_EGL_image_external : require` and `samplerExternalOES` in GLSL ES 1.0 shaders; GLES 3.0 shaders use the same sampler type with the extension directive. The Adreno 612 supports GLES 3.2, so GLES 3.x shaders are safe.
+## 5. Head tracking: one pose authority
 
-## 5. Android sensors & 3DoF head tracking
+- **[OFFICIAL]** Cardboard Head Tracker API documentation says it consumes accelerometer and gyroscope, fuses with a Kalman filter, predicts a pose at the requested timestamp, returns a quaternion, and exposes `pause`, `resume`, and `recenter`. Android timestamps must use boot-time clock. Its right-handed OpenGL world is +X right, +Y up, +Z backward; forward is −Z.
+- **[OFFICIAL]** Android also provides `TYPE_ROTATION_VECTOR` and raw gyro/accel via SensorManager. That is an alternative, not something to add to the Cardboard pose simultaneously.
+- **Correction:** select Cardboard's tracker as the sole VR orientation source. Do not run or blend a separate app fusion/rotation-vector pipeline. SensorManager presence query may diagnose sensors only. If tracking unavailable, use non-VR/fixed-pose diagnostic fallback; do not silently switch filters.
+- **[OFFICIAL]** Cardboard's returned pose may include a neck-model position adjustment; it is not physical translation. CINEMAX v1 consumes orientation only. The product is 3DoF, not 6DoF.
+- **[UNKNOWN]** exact quaternion array ordering at JNI boundary must be verified against pinned v1.36.0 sample/header before use; SDK API comment states four floats for quaternion but omits component labels. Redmi Note sensor quality, drift and optical latency are unknown.
+- Full single-source contract/test plan: `HEAD_TRACKING_DESIGN.md`.
 
-- **[OFFICIAL]** `SensorManager` exposes `TYPE_GYROSCOPE` (calibrated angular velocity), `TYPE_ACCELEROMETER`, `TYPE_MAGNETIC_FIELD`, and `TYPE_ROTATION_VECTOR` (fused quaternion from gyro+accel+magnetometer). `SENSOR_DELAY_GAME` is the appropriate rate for VR.
-- **[OFFICIAL/DESK]** Gyro integration drifts (bias + noise accumulate; ~0.01°/s bias → 0.6°/min → 36°/hour). The standard fix is fusion: accelerometer gravity reference corrects pitch/roll (complementary filter: `angle = α·(angle + gyro·dt) + (1−α)·accel_angle`, α≈0.98), magnetometer anchors yaw. Stanford EE267 course notes and Meta's sensor-fusion blog document this thoroughly.
-- **[DESK]** For VR, magnetometer yaw correction is **harmful** in many environments (metal in headsets, rooms, furniture perturbs magnetic north). CINEMAX VR will fuse gyro+accel for pitch/roll and leave yaw to gyro integration with a user "recenter" action (TD-06). `TYPE_ROTATION_VECTOR` (which includes magnetometer) will be available as an option but not the default.
-- **[OFFICIAL]** This is **3DoF orientation only**. No positional tracking exists on this hardware. All "walking" is scripted locomotion (Stage 11).
+## 6. Video texture and stereo reuse
 
-## 6. MediaStore (local movie library)
+- **[OFFICIAL]** Media3 supports Surface, SurfaceView, TextureView and GL-related output paths; Android SurfaceTexture uses a producer BufferQueue and GL_TEXTURE_EXTERNAL_OES. `updateTexImage()` and transform matrix are applied on the GL thread owning the texture.
+- **[DESK]** One Media3 decoder can output one SurfaceTexture frame that the renderer samples once in each eye draw. This reuses the same decoded frame and avoids a second decoder; it does not avoid two-eye rasterization or Cardboard distortion costs. Need validate with decoder-instance and frame-id logs on target hardware.
+- **[OFFICIAL]** Cardboard NDK exposes per-eye projection and eye-from-head matrices, distortion mesh, distortion renderer, and OES eye texture support on Android. Cardboard v1.36.0 quickstart uses a native renderer and GL path.
+- **[UNKNOWN]** end-to-end GLES3 scene + Cardboard ES2 distortion renderer on one context and Media3 OES SurfaceTexture path has not been exercised. Stage05/06 spikes are mandatory.
 
-- **[OFFICIAL]** Query `MediaStore.Video.Media` via `ContentResolver` with projection (`_ID`, `DISPLAY_NAME`, `DURATION`, `SIZE`, `DATE_ADDED`); build content URIs with `ContentUris.withAppendedId`. Permissions: `READ_MEDIA_VIDEO` (API 33+) + `READ_MEDIA_VISUAL_USER_SELECTED` (partial access, API 34+); `READ_EXTERNAL_STORAGE` with `maxSdkVersion=32` for older APIs. Thumbnails via `ContentResolver.loadThumbnail` (API 29+). Source: developer.android.com + widely-used MediaStore patterns (2025 tutorials).
-- **[DESK]** CINEMAX VR queries once on launch (and on `ContentObserver` change), caches metadata in a repository, and never holds a cursor open. Scoped-storage-safe: only `content://` URIs are passed to ExoPlayer, never raw paths.
+## 7. Sensors and degrees of freedom
 
-## 7. Stereo VR rendering, lens distortion & the Cardboard SDK
+- **[OFFICIAL]** Android SensorManager exposes accelerometer, gyroscope, magnetometer, rotation vector; sensor values and coordinate definitions are documented. Cardboard already owns the selected app tracking fusion.
+- **[DESK]** Magnetic yaw can be disturbed by metal objects; no magnetometer correction is used in primary Cardboard mode. This is not a claim that Cardboard has perfect absolute yaw.
+- **[OFFICIAL]** accelerometer/gyro phone tracking provides orientation, not true position. Scripted aisle locomotion is a virtual camera animation only.
 
-- **[OFFICIAL]** The **open-source Cardboard SDK** (github.com/googlevr/cardboard, open-sourced Nov 2019 after Google ended active GVR SDK development) is **still maintained**: v1.35.0 (31 Aug 2026), v1.36.0 (Oct 2026). It provides Android NDK, iOS, and Unity paths. The legacy GVR SDK (incl. `VrPanoramaView`) is deprecated/archived since 2019 and must not be used.
-- **[OFFICIAL]** Cardboard NDK quickstart: `CardboardLensDistortion` (eye matrices, projection, distortion meshes), `CardboardOpenGlEs2DistortionRenderer` (GLES 2.0 distortion pass), `CardboardHeadTracker` (pose from IMU). Requires Android 8.0/API 26+. Distortion model: Brown's radial model (k1, k2 coefficients) + viewer profile (screen-to-lens distance, IPD, FOV angles). Source: developers.google.com/cardboard/develop/c/quickstart.
-- **[DESK]** CINEMAX VR needs the Cardboard SDK for (a) correct lens distortion per the user's viewer and (b) head-tracker pose. The distortion renderer is GLES 2.0; the theatre renderer will be GLES 3.x — the two must share an EGL context or use `SurfaceTexture.attachToGLContext` carefully (see ARCHITECTURE §5, RISK R-04). Alternative: implement the Brown-model distortion as a custom GLES 3.x shader and skip the NDK entirely (TD-04 weighs both).
-- **[OFFICIAL]** Viewer pairing uses a QR code (screen parameters encoded in the QR). The app must support manual entry of viewer parameters as a fallback (QR scanning needs CameraX + ML Kit — optional in v1).
+## 8. MediaStore/local files
 
-## 8. Binaural audio / HRTF
+- **[OFFICIAL]** `MediaStore.Video.Media`/ContentResolver provide video metadata and content URIs; API 33+ uses `READ_MEDIA_VIDEO`; API34+ may include selected-media partial access; API≤32 may need `READ_EXTERNAL_STORAGE` with maxSdkVersion. `loadThumbnail` exists on API29+.
+- **[DESK]** Query/cursor lifetime, partial permission, async thumbnails and content-URI playback need Stage04 tests across API30, 33, 34/36.
 
-- **[OFFICIAL]** **Oboe** (Google's C++ wrapper over AAudio, AGDK Libraries) is the recommended low-latency audio path; **OpenSL ES is deprecated** — do not use it for new work. AAudio exclusive mode achieves 3–8 ms round-trip on flagships; mid-tier devices add 10–20 ms. Source: developer.android.com/games/sdk/oboe; developer.android.com/ndk/guides/audio.
-- **[DESK]** Android has **no built-in HRTF/binaural API**. Options: (a) custom convolution-based HRTF in an Oboe audio thread (full control, reversible, but significant DSP work); (b) ExoPlayer `AudioProcessor` chain for simpler spatial effects (gain/pan-based, less convincing); (c) third-party spatial audio libraries (licensing + size cost). CINEMAX VR recommends (a) with a bypass toggle, staged: Stage 12 starts with (b)-style screen-anchored panning and graduates to (a) convolution HRTF if the budget allows (TD-07). **No surround upmixing** — stereo sources stay stereo.
-- **[DESK]** Theatre ambience is a separate ExoPlayer instance (or second audio track) mixed at the Oboe layer, so movie audio and ambience can be ducked independently.
+## 9. Audio semantics, spatialization and synchronization
 
-## 9. Video texture integration (summary)
+- **[OFFICIAL]** Media3 processors operate on decoded PCM, not compressed passthrough. Android audio output routing and session/effect APIs are documented, but not a guarantee of identical effect support across OEMs.
+- **[DESK]** Optional HRTF should process the complete movie stereo bus as a stereo presentation/virtual speaker pair. It cannot independently position dialogue buried in a mixed soundtrack; no channel upmix or fake dialogue stem. Identity/bypass keeps processing reversible. Processor CPU cost and group delay need measurement.
+- **[DESK]** Theatre ambience must remain a separate audio asset/control. Two Media3 tracks may be mixed by Android but are not guaranteed a shared sample-accurate in-app clock; if test fails, disable ambience or implement an explicit shared sink/mixer.
+- **[UNKNOWN]** wired and Bluetooth route-specific latency, sample rate, buffer and AV offset on Redmi Note 10. Bluetooth is not assumed low-latency; recommend wired headphones and measure routes separately.
+- Full processing path, options, limitations and experiment: `AUDIO_PIPELINE_DESIGN.md`.
 
-The full pipeline — ExoPlayer → MediaCodec → SurfaceTexture → OES texture → GLES 3.x shader (with transform matrix) → stereo viewports → Cardboard distortion pass → screen — is documented in ARCHITECTURE §5. Every link is [OFFICIAL] except the end-to-end integration on the Adreno 612, which is [DESK] until Stage 06 measures it.
+## 10. Explicit non-goals preserved
 
-## 10. What was not researched (explicitly)
+- No MediaPipe, hand models or camera hand tracking.
+- No streaming/DRM in v1; local files only.
+- No fabricated surround channels; no independent dialogue positioning claim from mixed program audio.
+- No official IMAX certification or Dolby certification claims.
+- No 6DoF positioning; one high-quality theatre remains the visual target.
 
-- MediaPipe / hand tracking — postponed by brief; not researched, not downloaded.
-- Streaming protocols (HLS/DASH), DRM/Widevine — out of scope for v1 local-files-only.
-- Vulkan renderer — Adreno 612 supports Vulkan 1.0, but GLES 3.x is sufficient and better documented for this pipeline; Vulkan is a future option, not v1.
-- Unity/Unreal — rejected (see TD-03); native Kotlin + GLES keeps APK size and build complexity minimal.
+## 11. Primary source list
 
-## 11. Source list (primary)
-
-1. developers.google.com/cardboard/develop/c/quickstart — Cardboard NDK quickstart.
-2. github.com/googlevr/cardboard/releases — Cardboard SDK release history (v1.36.0).
-3. developer.android.com/media/media3/ui/surface — Media3 surface types.
-4. developer.android.com (SurfaceTexture reference; AOSP SurfaceTexture arch) — OES texture pipeline.
-5. developer.android.com/games/sdk/oboe; developer.android.com/ndk/guides/audio — Oboe/AAudio, OpenSL ES deprecation.
-6. developer.android.com/build/kotlin-support; developer.android.com/build/migrate-to-built-in-kotlin — AGP/Kotlin matrix.
-7. android-developers.googleblog.com (2025-05, Compose BOM 2025.05.01) — Compose status.
-8. web.stanford.edu/class/ee267/notes/ee267_notes_imu.pdf — IMU fusion theory.
-9. developers.meta.com/vr/blog/sensor-fusion-keeping-it-simple — drift correction practice.
-10. mi.com/global/product/redmi-note-10/specs; gsmarena.com/xiaomi_redmi_note_10-10247 — device specs.
-11. notebookcheck.net (Adreno 612) — GPU capability + third-party benchmark aggregation.
+1. AGP 9.2.0 compatibility: https://developer.android.com/build/releases/agp-9-2-0-release-notes
+2. Cardboard releases and v1.36.0 source: https://github.com/googlevr/cardboard/releases
+3. Cardboard Android NDK quickstart: https://developers.google.com/cardboard/develop/c/quickstart
+4. Cardboard C head tracker: https://developers.google.com/cardboard/reference/c/group/head-tracker
+5. Cardboard v1.36.0 sample: https://github.com/googlevr/cardboard/blob/v1.36.0/hellocardboard-android/build.gradle
+6. Compose release/BOM: https://developer.android.com/jetpack/androidx/releases/compose ; https://developer.android.com/jetpack/compose/bom/bom-mapping
+7. Media3 release history: https://developer.android.com/jetpack/androidx/releases/media3
+8. Media3 custom components: https://developer.android.com/media/media3/exoplayer/customization
+9. Media3 audio processor integration sample: https://developer.android.com/media/implement/editing-app
+10. DefaultAudioSink API: https://developer.android.com/reference/androidx/media3/exoplayer/audio/DefaultAudioSink.Builder
+11. Android AAudio: https://developer.android.com/ndk/guides/audio/aaudio/aaudio
+12. Android audio effects: https://developer.android.com/reference/android/media/audiofx/AudioEffect
+13. Android sensors: https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion
+14. Redmi Note 10 official specs: https://www.mi.com/global/product/redmi-note-10/specs/

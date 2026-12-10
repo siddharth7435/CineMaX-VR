@@ -1,208 +1,127 @@
-# DEVELOPMENT_ROADMAP — The 18 Stages
+# DEVELOPMENT_ROADMAP — The 18 Stages (Prompt 01.1 review revision)
 
-> Each stage: **Objective · Dependencies · Work breakdown · Deliverables · Acceptance criteria · Tests · Risks · Completion evidence.**
-> Prompt 01 = Stage 01. No stage starts until the previous gate passes. "Complete" requires evidence (build log, measurement, or device result), not just documents.
+> Each stage has an objective, dependency, work, deliverables, acceptance, tests, risks and evidence. Prompt 01.1 is architecture correction/review only; it does **not** implement the application. A stage is not complete without a build, test log, measurement or device result.
 
 ---
 
-## Stage 01 — Infrastructure, Research & Architecture ✅ COMPLETE (Prompt 01)
+## Stage 01 — Infrastructure, Research & Architecture ✅ COMPLETE (Prompt 01; review corrections in Prompt 01.1)
 
-- **Objective:** Establish repo, Drive, research base, architecture, and this roadmap.
-- **Dependencies:** None.
-- **Work breakdown:** Repo inspection; Drive creation + verification; resource/network audit; 9-area desk research; architecture + 10 decisions; 15 documents; CI workflow scaffold.
-- **Deliverables:** 15 root documents; `.github/workflows/android-build.yml`; Drive `CINEMAX-VR-PROJECT` + 12 subfolders; this roadmap.
-- **Acceptance criteria:** All 15 files committed; Drive 12/12 verified; sandbox build impossibility documented with precise blocker; ChatGPT review requested.
-- **Tests:** Repo/Drive/audit/network checks (FINAL_RESEARCH_REPORT §5).
-- **Risks:** R-01 (sandbox build), R-08 (unvalidated architecture).
-- **Completion evidence:** Commit hash + Drive URL in the Prompt 01 completion report. **Gate: user + ChatGPT review before Stage 02.**
+- **Objective:** Establish repository/Drive, research base, architecture, and stage gates.
+- **Deliverables:** Core documents, 18-stage roadmap, CI scaffold, Drive root `CINEMAX-VR-PROJECT` + existing subfolders. Prompt 01.1 adds audio/tracking/toolchain/performance/CI detail and corrected decision records.
+- **Evidence:** Prompt 01 work was previously delivered; this review is a documentation correction. No app code or APK. Current Prompt 01.1 files, commit/push and Drive mirrors must be verified at handoff.
+- **Gate:** Independent review of Prompt 01.1 package. Prompt 02 must not begin before explicit review/approval.
 
 ## Stage 02 — Project skeleton + CI build
 
-- **Objective:** Compilable Android project that builds an installable debug APK in CI.
-- **Dependencies:** Stage 01 gate (review sign-off on TD-01/TD-02).
-- **Work breakdown:** Gradle project (Kotlin 2.x, AGP 8.13, compile/target 35, min 26); module skeleton (`:app :ui :media :vr :audio :sensors :common`); Compose theme + placeholder lobby; CI workflow (JDK 17, SDK, `assembleDebug`, APK artifact); `.gitignore`, signing config stub.
-- **Deliverables:** Building project; CI green; debug APK artifact.
-- **Acceptance criteria:** Clean-checkout CI build succeeds; APK installs and launches to lobby placeholder on API 30+ emulator/device.
-- **Tests:** CI build log; install/launch smoke test.
-- **Risks:** AGP/Kotlin version friction; Cardboard NDK weight if TD-04 fallback triggers.
-- **Completion evidence:** CI run URL + APK artifact link in Drive `08_BUILDS`.
+- **Objective:** Compilable Android project and actual debug APK.
+- **Dependencies:** Stage 01 review gate; pins in `BUILD_TOOLCHAIN.md`.
+- **Work:** Create Gradle wrapper 9.4.1; AGP9.2.0, JDK17, SDK36/Build Tools36, min26/target35, built-in Kotlin2.2.10; Compose BOM2026.12.00, Media3 1.11.1, Cardboard v1.36.0, NDK28.2.13676358/CMake3.22.1; modules `:app`, `:ui`, `:media`, `:vr`, `:audio`, `:common` (no independent tracking-fusion module); Compose placeholder; CI exact build.
+- **Acceptance:** Clean CI `test`/`lint`/`assembleDebug` succeeds; APK installs/launches on API30+; auto CI executes real build, not docs-only skip.
+- **Evidence:** CI run URL + APK artifact in Drive `08_BUILDS`; exact tool versions logged.
 
 ## Stage 03 — Non-VR playback core
 
-- **Objective:** Reliable local-video playback with basic controls (non-VR).
-- **Dependencies:** Stage 02.
-- **Work breakdown:** `:media` ExoPlayer wrapper; `PlayerSurface` Compose screen; play/pause/seek/volume; lifecycle handling; error states (unsupported codec, missing file).
-- **Deliverables:** Playback screen; player session class.
-- **Acceptance criteria:** H.264 MP4 plays start-to-finish; seek works; no crash on corrupt/unsupported file (graceful error).
-- **Tests:** Manual test matrix (MP4/MKV, short/long, seek, rotate, background/foreground).
-- **Risks:** Codec gaps on device (R-03).
-- **Completion evidence:** Test matrix results in Drive `07_TESTING`.
+- **Objective:** Reliable local video playback with basic controls.
+- **Work:** Media3 player wrapper; non-VR PlayerSurface; play/pause/seek/volume; player lifecycle/errors; identity PCM processor spike and clean bypass.
+- **Acceptance:** H.264 MP4 plays start-to-finish and seeks; corrupt/unsupported content gives graceful error; bypass path causes no unintended processing.
+- **Tests:** MP4/MKV, short/long, seek, app pause/resume; processor input format/reset tests. No Oboe movie route.
 
 ## Stage 04 — Movie library (MediaStore)
 
-- **Objective:** Browse locally available movies.
-- **Dependencies:** Stage 03.
-- **Work breakdown:** MediaStore repository + `ContentObserver`; library grid (thumbnail, name, duration, size); empty/permission-denied states; partial-access handling.
-- **Deliverables:** Library screen; repository.
-- **Acceptance criteria:** Device videos listed correctly; thumbnails load; permission flow works on API 30 and 33+.
-- **Tests:** Library with mixed files; permission grant/deny/partial.
-- **Risks:** Scoped-storage edge cases (TD-08).
-- **Completion evidence:** Screenshots + test log in Drive `07_TESTING`.
+- **Objective:** Browse local movie content.
+- **Work:** ContentResolver/MediaStore repository, content URIs, ContentObserver, metadata/thumbnails, partial-access and empty/denied states.
+- **Acceptance:** Correct list and playback on API30 and API33+/34+ permission variants.
+- **Evidence:** Permission matrix, screenshots and log in Drive `07_TESTING`.
 
-## Stage 05 — VR renderer + stereo + distortion
+## Stage 05 — Cardboard renderer, stereo + distortion spike
 
-- **Objective:** Stereo test scene with correct lens distortion at 60 fps.
-- **Dependencies:** Stages 02, 04 (viewer profile input).
-- **Work breakdown:** GLES 3.x context + stereo viewports; test scene (grid, text, known geometry); Brown-model distortion shader (TD-04); viewer-profile input (QR + manual); frame-time instrumentation.
-- **Deliverables:** VR test scene; distortion shader; viewer-profile screen.
-- **Acceptance criteria:** Straight lines/right angles through the actual viewer; 60 fps sustained 5 min on target GPU class; frame-time p95 < 16.6 ms.
-- **Tests:** Distortion correctness (calibration criterion); perf log.
-- **Risks:** R-02 (GPU budget), R-04 (context/distortion).
-- **Completion evidence:** Perf log + viewer photo/test note in Drive `07_TESTING`.
+- **Objective:** Correct viewer-specific stereo and lens distortion on one GLES3 rendering context.
+- **Work:** Cardboard v1.36 native init, viewer QR/profile, head tracker lifecycle wiring (one source), test grid, left/right projection, attempt Cardboard ES2 distortion renderer in GLES3 context; if incompatible, validate Cardboard mesh + GLES3 distortion pass.
+- **Acceptance:** axis/projection order correct, straight lines and eye alignment through actual viewer; 60 Hz-frame target evaluated for 5 min, with p95 and missed-vsync logged (not claim 90 FPS).
+- **Evidence:** Perfetto/FrameTimeline, viewer/profile details, optical notes in Drive `07_TESTING`.
 
 ## Stage 06 — Video-in-VR (SurfaceTexture pipeline)
 
-- **Objective:** Movie plays on the curved screen in VR with A/V sync.
-- **Dependencies:** Stages 03, 05.
-- **Work breakdown:** ExoPlayer → `SurfaceTexture` → OES texture → video quad (TD-05); curved-screen geometry; mono + SBS handling; A/V sync measurement.
-- **Deliverables:** In-VR playback; sync measurement harness.
-- **Acceptance criteria:** Movie plays on curved screen; A/V offset within ±40 ms; 60 fps sustained 10 min.
-- **Tests:** Sync test (clap/flash pattern or frame-step comparison); perf log.
-- **Risks:** R-05 (threading), R-02.
-- **Completion evidence:** Sync measurement + perf log in Drive `07_TESTING`.
+- **Objective:** Movie on theatre screen with one decoder and correct AV sync.
+- **Work:** Media3 → one SurfaceTexture/OES texture → one update per GL frame and two eye samples; mono/SBS UV logic; frame timestamps; AV flash+click measurement.
+- **Acceptance:** one decoder verified; both eyes consume same current frame correctly; wired AV offset within ±40 ms; 30-minute playback results include dropped frames/thermal phase.
+- **Evidence:** route, clip hash, AV measurement, decoder count, perf log.
 
-## Stage 07 — Head tracking (3DoF)
+## Stage 07 — Head tracking (3DoF, Cardboard only)
 
-- **Objective:** Stable, comfortable head look-around.
-- **Dependencies:** Stage 05.
-- **Work breakdown:** `:sensors` gyro+accel complementary fusion (TD-06); recenter; calibration; latency + drift logging; optional magnetometer toggle.
-- **Deliverables:** Head-tracking camera; drift/latency metrics.
-- **Acceptance criteria:** 10-min drift < 2° (pitch/roll); motion-to-photon latency logged and < 50 ms target; no jitter at rest.
-- **Tests:** Drift test (fixed pose, 10 min); latency measurement; comfort check.
-- **Risks:** R-09 (sensor quality on this device).
-- **Completion evidence:** Drift/latency logs in Drive `07_TESTING`.
+- **Objective:** Stable Cardboard-managed orientation.
+- **Work:** Cardboard `CardboardHeadTracker` only; timestamp domain CLOCK_BOOTTIME; per-frame target-time pose; one known-axis quaternion test; recenter/lifecycle; no SensorManager fusion or magnetometer toggle.
+- **Acceptance:** 10-min pitch/roll drift target ≤2°; motion-to-photon p95 target <50 ms if optically measurable; invalid/stale pose fallback to non-VR; record unknowns honestly.
+- **Evidence:** sensor/pose logs, controlled motion/optical measurement, device/build/profile.
 
 ## Stage 08 — Theatre environment (static)
 
-- **Objective:** The one luxurious theatre, static geometry + baked lighting.
-- **Dependencies:** Stages 05–07.
-- **Work breakdown:** Theatre model (seats, carpet, panels, screen, architecture); baked lighting/AO; LOD + draw-call budget; asset pipeline (Drive `05_GRAPHICS`).
-- **Deliverables:** Theatre scene; asset list with budgets.
-- **Acceptance criteria:** 60 fps stereo with video playing (Stage 06 scene + theatre); draw calls / triangles within PERFORMANCE_PLAN budget.
-- **Tests:** Perf log with full scene; visual review.
-- **Risks:** R-02 (budget overrun — degrade per ladder, never touch playback).
-- **Completion evidence:** Perf log + screenshots in Drive `07_TESTING` / `05_GRAPHICS`.
+- **Objective:** One theatre with baked/static environment.
+- **Work:** Low-poly seats, panels, carpet, screen, baked lighting/AO, batching/LOD.
+- **Acceptance:** full theatre + video meets measured frame/power gates or quality tier degrades per `PERFORMANCE_PLAN.md`.
 
 ## Stage 09 — Lighting, materials & screen glow
 
-- **Objective:** Premium lighting states (dim/bright) + screen glow spill.
-- **Dependencies:** Stage 08.
-- **Work breakdown:** Material set (velvet, leather, carpet, panels); dynamic screen-glow light; lighting state machine (lobby/bright, playback/dim, interval/medium); shadows/reflections within budget.
-- **Deliverables:** Lighting states; material library.
-- **Acceptance criteria:** Three lighting states visually distinct; glow spills onto seats/floor; 60 fps maintained.
-- **Tests:** Visual review; perf log per state.
-- **Risks:** R-02.
-- **Completion evidence:** Screenshots per state + perf log.
+- **Objective:** Playback/lobby/interval lighting states and screen glow.
+- **Work:** Lightweight materials; dim/bright/interval presets; glow quality tier; no costly reflections by default.
+- **Acceptance:** visually distinct states while frame and thermal gates remain; reduce graphics before touching playback/tracking.
 
 ## Stage 10 — Lobby + seat selection UI
 
-- **Objective:** Full pre-show flow in VR and non-VR.
-- **Dependencies:** Stages 04, 08.
-- **Work breakdown:** VR lobby; library in VR; seat map (rows, availability, numbers); seat selection state; handoff to aisle walk.
-- **Deliverables:** Lobby + seat-selection flow.
-- **Acceptance criteria:** Lobby → library → seat map → seat chosen, in both modes, without dead ends.
-- **Tests:** Flow walkthrough; edge cases (no videos, all seats taken simulation).
-- **Risks:** VR UI legibility (text size, dwell targets).
-- **Completion evidence:** Walkthrough notes + screenshots.
+- **Objective:** Pre-show flow in VR and non-VR.
+- **Work:** lobby, library, seat map/seat state, gaze/touch/viewer-button only where supported.
+- **Acceptance:** lobby → library → seat → playback with no dead ends in both modes.
 
-## Stage 11 — Aisle walk + seated transition
+## Stage 11 — Scripted aisle walk + seated transition
 
-- **Objective:** Scripted walk down the aisle to the chosen seat.
-- **Dependencies:** Stages 07, 08, 10.
-- **Work breakdown:** Aisle path + camera animation; seat-approach + sit transition; comfort options (speed, fade, teleport alternative); arrival detection.
-- **Deliverables:** Locomotion system; seated view.
-- **Acceptance criteria:** Walk reaches the chosen seat; transition is comfortable (no vection sickness reports in test); user can skip/adjust.
-- **Tests:** Comfort check; path correctness for edge seats (front/back/aisle).
-- **Risks:** Motion sickness (R-10).
-- **Completion evidence:** Comfort test notes in Drive `07_TESTING`.
+- **Objective:** Optional virtual walk to selected seat.
+- **Work:** scripted scene/camera path, fade/skip/teleport/comfort controls.
+- **Acceptance:** comfortable usability review. This is virtual locomotion, not 6DoF position tracking.
 
-## Stage 12 — Spatial audio (HRTF, reversible)
+## Stage 12 — Optional spatial audio (PCM processor, reversible)
 
-- **Objective:** Premium spatial headphone audio without fabricating channels.
-- **Dependencies:** Stages 03, 06 (A/V clock).
-- **Work breakdown:** Oboe thread + mixer (TD-07); step 1 processor-chain panning; step 2 convolution HRTF; bypass toggle; ambience layer; sync verification.
-- **Deliverables:** Spatializer; ambience mixer; bypass control.
-- **Acceptance criteria:** Bypass A/B transparent; stereo source stays stereo; A/V sync held; screen-anchored dialogue verified subjectively.
-- **Tests:** Bypass test; sync test; subjective HRTF evaluation (multiple listeners/headphones).
-- **Risks:** R-06 (DSP effort), R-11 (headphone variance).
-- **Completion evidence:** Test notes + sync log in Drive `07_TESTING` / `06_AUDIO`.
+- **Objective:** Optional headphone presentation that preserves source and AV sync.
+- **Work:** Media3 `DefaultAudioSink` PCM processor; identity/bypass; format/layout handling; only then low-cost stereo HRTF experiment; separate ambience player/control; route/AV measurements. Movie audio does not move to Oboe.
+- **Acceptance:** processor optional/reversible; no invented surround, no dialogue-separation claim; wired AV offset ±40 ms; CPU p99 below half block; zero underruns; Bluetooth results separate; bypass if failure.
+- **Evidence:** processor traces, source/format, route, blind/controlled listening notes in Drive `06_AUDIO`/`07_TESTING`.
 
 ## Stage 13 — Playback controls + interval
 
-- **Objective:** Floating controls + interval experience.
-- **Dependencies:** Stages 06, 10, 12.
-- **Work breakdown:** Gaze/head/touch controls (TD-10); pause → lighting restore + interval interface; resume → dim; chapter/skip; volume/brightness.
-- **Deliverables:** Controls; interval screen.
-- **Acceptance criteria:** All controls operable by gaze and touch; pause/interval/resume lighting transitions correct.
-- **Tests:** Control operability matrix; lighting-state verification.
-- **Risks:** Gaze fatigue (TD-10).
-- **Completion evidence:** Test matrix in Drive `07_TESTING`.
+- **Objective:** Gaze/head/touch controls and interval experience.
+- **Work:** controls, pause/interval/resume, lighting state, skip/volume/brightness.
+- **Acceptance:** gaze and touch path usable; no camera/hand tracking. Head movement alone may point at UI but is not a second tracker.
 
 ## Stage 14 — Non-VR cinema mode parity
 
-- **Objective:** Non-VR mode matches VR features minus stereo/tracking.
-- **Dependencies:** Stages 03, 04, 10, 13.
-- **Work breakdown:** Non-VR theatre view (single eye, no distortion); library/seat/controls parity; settings shared.
-- **Deliverables:** Non-VR cinema mode.
-- **Acceptance criteria:** Every VR feature except stereo/distortion/tracking works in non-VR.
-- **Tests:** Parity checklist.
-- **Risks:** Low.
-- **Completion evidence:** Parity checklist in Drive `07_TESTING`.
+- **Objective:** Share content and controls without VR-only stereo/tracking.
+- **Work:** normal Media3 surface, theatre framing, library/seat/control parity.
+- **Acceptance:** checklist complete; tracker is paused and no sensor loop runs outside VR.
 
-## Stage 15 — Performance + thermal tuning
+## Stage 15 — Performance/thermal tuning
 
-- **Objective:** Sustained 60 fps + thermal stability over a full film.
-- **Dependencies:** Stages 08–14.
-- **Work breakdown:** Profile frame times; exercise degradation ladder (PERFORMANCE_PLAN §6); thermal test (30+ min); battery measurement; quality-tier settings.
-- **Deliverables:** Tuning report; quality tiers.
-- **Acceptance criteria:** 60 fps sustained 30 min (or documented tier fallback); no thermal throttle crash; battery within budget.
-- **Tests:** 30-min soak; thermal log; battery log.
-- **Risks:** R-02, R-12 (thermal).
-- **Completion evidence:** Soak/thermal/battery logs in Drive `07_TESTING`.
+- **Objective:** Sustained playback with measured quality tiers.
+- **Work:** 30-minute warm soak + 60-minute extended run, Perfetto, thermal/memory/audio/battery traces, apply graphics-first degradation ladder.
+- **Acceptance:** measured frame/drop/audio/thermal/battery data; no crash or hidden sync/tracking failure. 60 Hz target evaluated; not a 90 FPS promise.
 
-## Stage 16 — Device validation (Redmi Note 10)
+## Stage 16 — Physical Redmi Note 10 validation
 
-- **Objective:** Full validation on the physical target device.
-- **Dependencies:** Stages 02–15; physical device + viewer + test videos.
-- **Work breakdown:** DEVICE_PROFILE §7 checklist (codecs, sensors, display, audio, thermal); full TEST_STRATEGY device matrix; bug fixes.
-- **Deliverables:** Device validation report.
-- **Acceptance criteria:** All TEST_STRATEGY pass criteria met on the device (or failures logged with severity + fix plan).
-- **Tests:** Entire test strategy on device.
-- **Risks:** Device-specific surprises (R-03, R-09).
-- **Completion evidence:** Signed validation report in Drive `07_TESTING`.
+- **Objective:** Full validation on actual target phone/viewer/headphones.
+- **Dependencies:** Build and playback stages; physical hardware.
+- **Work:** device fingerprint/GLES/codec/sensor query, wired + Bluetooth, lens profile, all AV/tracking/performance tests.
+- **Acceptance:** every pass criterion in `TEST_STRATEGY.md` met or deviations logged with severity/plan.
+- **Evidence:** signed report with raw logs in Drive `07_TESTING`.
 
 ## Stage 17 — Release hardening + packaging
 
-- **Objective:** Signed, versioned release APK.
-- **Dependencies:** Stage 16.
-- **Work breakdown:** Release signing (key in Drive `10_BACKUPS`); versioning; ProGuard/R8; release notes; APK in Drive `09_RELEASES`; GitHub Release.
-- **Deliverables:** Release APK; release notes.
-- **Acceptance criteria:** Release APK installs cleanly; versionCode/Name correct; notes published.
-- **Tests:** Clean-install test; upgrade test.
-- **Risks:** Signing-key loss (mitigated by backup).
-- **Completion evidence:** Release URL + APK hash.
+- **Objective:** Versioned signed release APK.
+- **Work:** signing, R8, release notes, clean-install/upgrade, APK hash and GitHub Release. Store signing secrets securely; never commit keys.
 
 ## Stage 18 — Final review + handover
 
-- **Objective:** Independent review closed; project handed over clean.
-- **Dependencies:** Stage 17; ChatGPT review.
-- **Work breakdown:** ChatGPT full-repo review; corrections implemented; docs synchronized (GitHub ↔ Drive); final TASK_STATUS/KNOWN_ISSUES update.
-- **Deliverables:** Review closure note; synchronized docs.
-- **Acceptance criteria:** All review findings addressed or explicitly deferred with reasons; Drive mirrors GitHub.
-- **Tests:** N/A (process gate).
-- **Risks:** Low.
-- **Completion evidence:** Review thread + final commit hash.
+- **Objective:** Close review findings and synchronize docs/assets.
+- **Work:** independent code/research review, resolve/defer issues, verify GitHub/Drive mirrors, final status.
+- **Acceptance:** all findings addressed or explicit deferred reason; final commit and Drive index verified.
 
 ---
 
-*Prompt 01 covers Stage 01 only. Stages 02–18 are planned, not started.*
+*Prompt 01/01.1 cover research and architecture only. Stages 02–18 are planned and not started. Do not begin Prompt 02 until the user accepts the review.*

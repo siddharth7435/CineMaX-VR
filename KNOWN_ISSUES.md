@@ -1,50 +1,74 @@
-# KNOWN_ISSUES — CINEMAX VR
+# KNOWN_ISSUES — CINEMAX VR (Prompt 01.1 review state)
 
-> Open issues are **not hidden**. Each item: severity, impact, mitigation, and what unblocks it. Nothing here is marked resolved without evidence.
+> Open issues are explicit. Nothing is resolved without evidence. Prompt 01.1 is documentation/architecture only; no application build or device experiment has occurred.
+
+## KI-001 — No Android project/build exists in current stage · Severity: High / Not blocking docs review
+
+- **What:** The checkout has no Gradle Android project, JDK/SDK toolchain is unavailable in the restricted sandbox, and Android SDK/Maven/Gradle hosts are not reachable there. No APK has been compiled.
+- **Evidence:** workspace inspection and Prompt 01 sandbox network audit documented in `DEVICE_PROFILE.md`.
+- **Mitigation:** Prompt01.1 CI is explicit about docs-only vs real build; Stage02 hosted CI uses pinned toolchain. Prior run 48459050596 was a successful no-op/project-detection run, not APK build evidence.
+- **Unblocks when:** Stage02 has an actual Android project and `assembleDebug` artifact.
+
+## KI-002 — No physical Redmi Note 10 qualification · Severity: High
+
+- **What:** No codec/GLES/sensor/audio route, latency, thermal, battery, comfort, or sustained frame performance has been measured on the target phone.
+- **Mitigation:** use detailed test plan and maintain UNKNOWN status until Stage16/earlier physical spikes.
+- **Unblocks when:** physical unit and Cardboard viewer are tested with logs.
+
+## KI-003 — Exact Android/Cardboard toolchain unbuilt · Severity: Medium
+
+- **What:** Proposed AGP9.2.0/Gradle9.4.1/JDK17/SDK36/Kotlin2.2.10/Cardboard1.36/NDK28.2.13676358/CMake3.22.1 has not been compiled together. Cardboard sample migration and GLES renderer compatibility remain unknown.
+- **Mitigation:** clean CI project spike at Stage02; change one pin at a time and record rationale; Stage05 tests shared GLES3 context.
+- **Unblocks when:** exact clean build and native renderer integration logs exist.
+
+## KI-004 — Cardboard quaternion JNI component order not confirmed · Severity: Medium
+
+- **What:** Public pose parameter comment specifies a four-float quaternion but does not label its component ordering. Do not assume x,y,z,w or w,x,y,z.
+- **Mitigation:** inspect pinned v1.36.0 source/sample and add a known-axis unit/instrumentation test before applying pose.
+- **Unblocks when:** implementation pins and verifies the SDK-specific component order.
+
+## KI-005 — Target viewer profile unknown · Severity: Medium
+
+- **What:** Headset lens/IPD/screen-to-lens profile and comfort characteristics unknown; distortion cannot be validated generically.
+- **Mitigation:** Cardboard viewer QR/profile, actual viewer test; do not promise optical correction before then.
+- **Unblocks when:** viewer profile is available and Stage05 grid test passes.
+
+## KI-006 — Audio processor/HRTF and route latency unknown · Severity: High for optional spatial audio
+
+- **What:** Media3 extension is officially supported for PCM, but app processor is not implemented. CPU, group delay, supported layouts, wired/Bluetooth AV sync and sound quality unknown.
+- **Mitigation:** identity/bypass first, low-cost processor experiment only after baseline; disable offload/passthrough for PCM processing; never use Oboe as an unvalidated second movie sink; measure external AV sync.
+- **Unblocks when:** Stage03/12 tests show bounded processing, no underruns, and route-specific AV results.
+
+## KI-007 — Theatre ambience alignment unknown · Severity: Medium
+
+- **What:** A separate Media3 player is independently buffered and routed; Android mixing does not promise app-level sample-accurate synchronization.
+- **Mitigation:** ambience is optional, low level, independently muted/faded; disable on timing/route issue. Design shared sink only if evidence requires it.
+- **Unblocks when:** Stage12 alignment/route test.
+
+## KI-008 — Device codecs and sample corpus missing · Severity: Medium
+
+- **What:** Target decoder list and licensed test clips are unavailable; HEVC/MKV/SBS support is not known.
+- **Mitigation:** H.264 baseline plus query actual `MediaCodecList`; unsupported input has clear error; source/test asset licenses recorded.
+- **Unblocks when:** Stage03/16 device matrix.
+
+## KI-009 — 3DoF drift and motion-to-photon not measured · Severity: Medium
+
+- **What:** Cardboard is the sole selected orientation source, but target sensor quality/optical latency are unknown. No true positional tracking exists.
+- **Mitigation:** recenter, single tracker, fallback non-VR; optical rig at Stage07. Scripted aisle path is not 6DoF.
+- **Unblocks when:** measured Stage07 results.
+
+## KI-010 — Performance/thermal/battery figures are targets only · Severity: High for claims
+
+- **What:** 60 Hz frame budgets, processor cost, PSS, thermal and battery targets are not measurements. No 90 FPS or full-film runtime claim.
+- **Mitigation:** `PERFORMANCE_VALIDATION.md` protocol; graphics-first degradation; log actual run conditions.
+- **Unblocks when:** physical 30/60-min soak and profiling reports exist.
+
+## KI-011 — Camera hand detection is deliberately deferred · Severity: None / scope decision
+
+- **What:** No camera hand tracking, MediaPipe, or hand model in Prompt01/01.1 or v1 plan.
+- **Mitigation:** gaze/head pointing/touch and supported viewer button only.
+- **Unblocks when:** not in current scope; requires a future explicit product decision.
 
 ---
 
-## KI-001 — Sandbox cannot compile Android (egress restriction) · Severity: High (for this environment) / Mitigated
-
-- **What:** The Prompt 01 sandbox cannot download the Android SDK (`dl.google.com`), Gradle (`services.gradle.org`), or Maven dependencies (`maven.google.com`, `repo.maven.apache.org`). No JDK/Gradle/SDK is installed. A local APK build is impossible here.
-- **Evidence:** Network probes 2026-12-10 (DEVICE_PROFILE §4). Disk (20 GiB) and RAM (3.9 GiB) are sufficient; network is the blocker.
-- **Mitigation:** All builds run on GitHub Actions CI (`.github/workflows/android-build.yml`); local Android Studio is the second path. Sandbox is used for docs/code authoring only.
-- **Unblocks when:** Stage 02 CI build goes green (expected — CI has full network).
-
-## KI-002 — No physical-device validation yet · Severity: High (for performance claims)
-
-- **What:** The Redmi Note 10 has never been connected to this project. Codec list, sensor rates/noise, audio latency, thermal behaviour, and all fps numbers are **unknown**.
-- **Mitigation:** DEVICE_PROFILE §7 checklist; Stage 16 gate; no performance claims made until then.
-- **Unblocks when:** Device + viewer + test videos are available (Stage 16; interim checks from Stage 05).
-
-## KI-003 — Cardboard NDK vs. custom distortion (TD-04) undecided · Severity: Medium
-
-- **What:** TD-04 recommends Cardboard params+tracker with a custom GLES 3.x distortion shader, but the NDK integration weight (CMake, NDK ~750 MB in CI) and shader correctness are both untested.
-- **Mitigation:** Stage 05 spike decides; fallback is full Cardboard NDK.
-- **Unblocks when:** Stage 05 distortion test passes (or fallback triggers).
-
-## KI-004 — HRTF implementation path (TD-07) is the largest effort risk · Severity: Medium
-
-- **What:** Convolution HRTF in an Oboe thread is significant DSP work; CPU cost on Kryo 460 unmeasured.
-- **Mitigation:** Staged (panning → convolution); bypass always available; ambience separable.
-- **Unblocks when:** Stage 12 measurements + subjective evaluation.
-
-## KI-005 — Compile/target SDK pin (TD-02) needs reviewer sign-off · Severity: Low
-
-- **What:** `compileSdk/targetSdk 35` recommended; 36 is newer. Sideloaded APK has no Play enforcement, but behaviour changes still apply.
-- **Unblocks when:** ChatGPT review + Stage 02.
-
-## KI-006 — Viewer profile unknown · Severity: Medium (for Stage 05)
-
-- **What:** The user's actual headset (lens/IPD/screen-to-lens distance, QR profile) is unknown. Distortion cannot be validated without it.
-- **Mitigation:** Manual parameter entry as fallback; QR scanning optional in v1.
-- **Unblocks when:** User provides viewer model/QR (needed by Stage 05).
-
-## KI-007 — Test video corpus missing · Severity: Low (for Prompt 01)
-
-- **What:** No H.264/HEVC/MKV/SBS test files exist yet.
-- **Unblocks when:** User provides files or Stage 03 creates fixtures (needed by Stages 03–06).
-
----
-
-*Resolved issues will be moved to CHANGELOG.md with evidence. None resolved yet — Prompt 01 has no code.*
+*No Android implementation issue is marked resolved. Prompt02 remains gated on user review/approval of the Prompt01.1 architecture and toolchain pins.*

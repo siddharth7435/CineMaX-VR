@@ -1,27 +1,29 @@
-# RISK_REGISTER — CINEMAX VR
+# RISK_REGISTER — CINEMAX VR (Prompt 01.1 update)
 
-> Likelihood/Impact: **H** high · **M** medium · **L** low. Status updated per stage.
+> Likelihood/Impact: **H** high · **M** medium · **L** low. No implementation risk is “resolved” until evidence exists.
 
 | ID | Risk | L | I | Mitigation | Stage / Owner |
-|---|---|---|---|---|---|
-| R-01 | Sandbox cannot build Android (egress blocks SDK/Maven/Gradle) — no local compilation | H | M | GitHub Actions CI is the build path (TD-09); sandbox for docs/code only | 02 / Eng |
-| R-02 | Adreno 612 cannot sustain 60 fps stereo theatre + video | M | H | Strict budgets (PERFORMANCE_PLAN); baked lighting; degradation ladder; measure from Stage 05 | 05–08, 15 / Graphics |
-| R-03 | Device codec gaps (HEVC/high-bitrate MKV unsupported) | M | M | Runtime `MediaCodecList` query; graceful error; test matrix incl. HEVC/MKV | 03, 16 / Media |
-| R-04 | Cardboard GLES 2.0 distortion vs. GLES 3.x theatre context conflict | M | M | TD-04: custom GLES 3.x distortion shader, Cardboard for params+tracker only; fallback full NDK | 05 / Graphics |
-| R-05 | `SurfaceTexture.updateTexImage()` threading / OES shader issues | M | M | GL-thread-only updates; Stage 06 spike before theatre work | 06 / Graphics |
-| R-06 | HRTF convolution DSP effort + CPU cost | M | H | Staged (panning → convolution); bypass guarantees fallback; measure in Stage 12 | 12 / Audio |
-| R-07 | Protected content (Widevine) in GL needs OEM extensions — v1 scope risk | L | M | v1 is local unprotected files only; DRM explicitly out of scope | — / Architect |
-| R-08 | Architecture unvalidated (all [DESK] until Stages 02–07) | H | M | Stage gates require measurements; no claims upgraded without evidence | 02–07 / All |
-| R-09 | Redmi Note 10 sensor quality (noise/drift/rates) unknown | M | M | Stage 07 measurement; recenter + optional magnetometer; Kalman upgrade path | 07, 16 / Sensors |
-| R-10 | Motion sickness from aisle walk (vection) | M | M | Comfort options (speed, fade, teleport); skip; comfort testing | 11 / UX |
-| R-11 | HRTF sounds wrong on user's headphones / headphone variance | M | L | Multiple HRTF profiles; bypass; subjective testing | 12 / Audio |
-| R-12 | Thermal throttling during long films | M | M | Stage 15 soak; render-scale tiers; battery guidance | 15 / Perf |
-| R-13 | Scoped-storage / partial-access permission edge cases | L | M | TD-08 design; permission matrix tests | 04 / Media |
-| R-14 | Signing-key loss (release APK) | L | H | Key backup in Drive `10_BACKUPS` + offline copy; documented in Stage 17 | 17 / Release |
-| R-15 | ChatGPT review finds architectural flaws | M | M | Open-issues policy (KNOWN_ISSUES); corrections loop per stage | All / Review |
+|---|---|---:|---:|---|---|
+| R-01 | Sandbox cannot download Android SDK/Maven/Gradle; no local Android build | H | M | Explicit docs-vs-build CI workflow; Stage02 real hosted build; no docs-only run called APK success | 02 / Eng |
+| R-02 | Adreno 612 may not sustain 60 Hz stereo theatre + video | M | H | Profile first; baked lighting; reduce theatre detail/shadows/reflections/postprocess first; preserve playback/stereo/tracking/sync | 05–08,15 / Graphics |
+| R-03 | Target codecs/bitrates may not be supported by device decoder | M | M | Query MediaCodecList and test baseline H.264; graceful unsupported format error | 03,16 / Media |
+| R-04 | Cardboard ES2 distortion renderer may not interoperate in GLES3 context | M | M | Stage05 single-context spike; fallback Cardboard mesh + validated GLES3 distortion; retain Cardboard tracking/profile | 05 / Graphics |
+| R-05 | SurfaceTexture/Media3 GL thread ownership and frame freshness errors | M | H | One decoder, update on owning GL thread, trace timestamps; spike before theatre assets | 06 / Graphics |
+| R-06 | HRTF processor CPU/group delay may break playback or AV sync | M | H | Media3 PCM processor only, off by default, bypass, no allocation/blocking; benchmark p99/underruns and AV offset before enable | 12 / Audio |
+| R-07 | Widevine/protected media cannot be sampled by ordinary GL path | L | M | v1 local unprotected files; DRM explicitly out of scope | — / Architect |
+| R-08 | Architecture remains desk-researched until build/device validation | H | H | Stage gates require actual CI/device traces; no status promotion absent evidence | 02–16 / All |
+| R-09 | Target sensors may have drift, noise, or low rates | M | M | Cardboard sole tracker; recenter; measure drift and optical latency; fallback non-VR, no double fusion | 05–07,16 / VR |
+| R-10 | Scripted aisle motion can cause discomfort | M | M | Fade/skip/teleport, adjustable speed; comfort review; clarify it is not physical tracking | 11 / UX |
+| R-11 | HRTF quality/headphone fit varies | M | M | Optional/reversible, bypass, controlled listening across headphones; no guaranteed dialogue separation | 12 / Audio |
+| R-12 | Thermal throttling or battery drain during long playback | M | H | 30/60-minute soak, status/battery logs, graphics-first degradation; no two-hour claim absent run | 15–16 / Perf |
+| R-13 | MediaStore partial-access/permission differences across Android versions | L | M | API30/33/34/36 permission matrix and graceful empty/partial states | 04 / Media |
+| R-14 | Release signing key loss | L | H | Secure encrypted/offline backup and access documentation; never commit key | 17 / Release |
+| R-15 | Review finds architecture/API mismatch | M | M | Correct docs now, retain limitations, stage spike; issues track and review loop | All / Review |
+| R-16 | Separate ambience AudioTrack timing differs from movie | M | M | Low-level optional layer, fade/disable on sync issues; explicit shared sink only if measured need | 03,12 / Audio |
+| R-17 | Pinned AGP/Cardboard/NDK dependency set fails to build together | M | H | Exact clean CI build in Stage02; isolate failures; change one pin with decision evidence | 02 / Build |
 
-## Top 3 risks (Prompt 01 view)
+## Highest current risks
 
-1. **R-08 — unvalidated architecture.** Everything is desk research. The stage gates exist precisely to convert [DESK] → [VERIFIED] with measurements.
-2. **R-02 — GPU budget.** The Adreno 612 is the binding constraint; the degradation ladder protects playback/tracking at the cost of environment effects.
-3. **R-06 — HRTF DSP.** Largest single engineering effort; staged approach + bypass caps the downside.
+1. **R-08 / R-17:** no actual app build or integration exists; AGP/Cardboard compatibility remains an untested exact-stack claim.
+2. **R-02:** stereo GPU budget unknown; reduce environment complexity before harming the core cinema experience.
+3. **R-06 / R-16:** custom audio DSP and independent ambience timing may add latency; keep both optional and bypassable.

@@ -1,106 +1,104 @@
-# TECH_DECISIONS — CINEMAX VR
+# TECH_DECISIONS — CINEMAX VR (Prompt 01.1 corrections)
 
-> Each decision: **Decision · Alternatives · Evidence · Reasoning · Performance implications · Risks · Required validation.**
-> Status: all decisions are **Prompt 01 recommendations (desk-researched)** pending ChatGPT review + experimental validation in the stages noted.
+> Each record states decision, evidence/source, alternatives, limitations/performance, and validation. These are **review-stage design decisions**, not experimentally validated implementations.
 
----
+## TD-01 — Android build toolchain
 
-## TD-01 — Language & build toolchain
+- **Decision:** AGP 9.2.0 + Gradle wrapper 9.4.1 + JDK 17; compileSdk 36 / Build Tools 36.0.0; targetSdk 35; minSdk 26; AGP built-in Kotlin (KGP runtime 2.2.10) plus Compose compiler plugin 2.2.10; Compose BOM 2026.12.00; Media3 1.11.1; Cardboard v1.36.0 pinned tag; NDK 28.2.13676358 + CMake 3.22.1; GLES 3.0 minimum.
+- **Evidence/source:** official AGP 9.2 release matrix specifies Gradle 9.4.1/JDK17/Build Tools36/KGP2.2.10; Cardboard v1.35 release note updated Android sample AGP 8.13.1→9.2.0; v1.36 Android sample uses compile/target35/min26; official Compose BOM map and Media3 release page establish chosen pins.
+- **Alternatives:** AGP8.13.1/Gradle8.13; AGP9.2 with separate kotlin-android plugin; compile/target37; no native Cardboard.
+- **Reasoning:** align the project with Cardboard's current Android sample baseline while applying the exact AGP compatibility matrix; avoid the previous AGP8.13 / Cardboard9.2 mismatch.
+- **Performance:** build-only except native SDK size/startup effects; pinned NDK dependency adds build time/CI cache size, not runtime audio path.
+- **Limitations/risks:** v1.36.0 SDK module may require sample Gradle migration; compile/target36 behavior and CMake compatibility are not proven. Pinned versions are proposals until CI clean build passes.
+- **Validation:** Stage 02 clean CI build of app + Cardboard SDK using exact pins, tests/lint, then local Android Studio build; log exact tool versions.
+- **Source:** `BUILD_TOOLCHAIN.md`.
 
-- **Decision:** Kotlin 2.x, AGP 8.13, Gradle 8.13, JDK 17. (If Cardboard NDK is adopted, align AGP to the Cardboard sample's AGP 9.2.0 line — see TD-04.)
-- **Alternatives:** AGP 9.x + built-in Kotlin (newer, less field history); Java (rejected — Kotlin is the Android standard).
-- **Evidence:** [OFFICIAL] AGP/Kotlin compatibility matrix (developer.android.com); Cardboard v1.35/v1.36 release notes (AGP 8.13.1 → 9.2.0).
-- **Reasoning:** AGP 8.13 is the most battle-tested stable line matching the Cardboard samples; JDK 17 is the LTS Android Studio bundles.
-- **Performance:** No runtime impact (build-time only).
-- **Risks:** AGP 9 built-in Kotlin changes DSL (`kotlin-android` plugin removal) — avoid until the ecosystem settles.
-- **Validation:** Stage 02 CI build must succeed on the pinned versions.
+## TD-02 — SDK levels and rendering capability
 
-## TD-02 — SDK levels
+- **Decision:** minSdk 26 / compileSdk 36 / targetSdk 35; require GLES 3.0 at VR entry, use GLES 3.x renderer. Offer non-VR mode if runtime GLES/sensors are insufficient.
+- **Evidence/source:** Cardboard Android quickstart min API26; Cardboard sample compile/target35; AGP 9.2 supports API37; GLES3.0 is compatible with AGP/API target and Cardboard sample documents GLES3 requirements.
+- **Alternatives:** target36 immediately; minSdk30 (target-specific only); GLES2-only rendering.
+- **Reasoning:** API26 preserves Cardboard floor; compile36 modern SDK; target35 matches Cardboard's current sample and avoids introducing API36 behavior changes without UI review. GLES3 is required for chosen video/scene pipeline.
+- **Limitations:** target35 is a conservative first behavior pin, not a Play Store policy claim. Device GLES version is desk-researched, not queried on user's unit.
+- **Validation:** Stage 02 install/launch on API30/31 and API36; Stage05 query actual GLES renderer/version and test GLES3 context.
 
-- **Decision:** `minSdk 26` (Android 8.0, Cardboard floor), `compileSdk 35`, `targetSdk 35`. Revisit `targetSdk 36` after Play-policy check (sideloaded APK — no Play enforcement, but `targetSdk` still governs behaviour changes).
-- **Alternatives:** `compileSdk/targetSdk 36` (newest); `minSdk 30` (device floor — rejected, needlessly excludes API 26–29 devices and Cardboard sample compatibility).
-- **Evidence:** [OFFICIAL] Cardboard quickstart (API 26+); AGP 8.13 supports API 36.1.
-- **Reasoning:** API 26 floor maximizes device coverage; 35 is stable and fully documented.
-- **Performance:** None.
-- **Risks:** Android 15/16 behaviour changes (edge-to-edge, photo picker) — handle in Stage 02.
-- **Validation:** Stage 02 install + launch on API 30/31 device/emulator.
+## TD-03 — UI and renderer separation
 
-## TD-03 — UI toolkit & engine
+- **Decision:** Compose/Material3 for 2D lobby/library/seat/controls; native GLES3 for VR environment; Media3 player state shared through repository/ViewModel boundaries.
+- **Evidence/source:** Android Compose docs and Media3 PlayerSurface; Cardboard sample uses native rendering for stereo/distortion.
+- **Alternatives:** Unity/Unreal; Compose-only VR; Views/XML; Vulkan.
+- **Reasoning:** Compose is suitable for app UI; native GLES gives the per-eye and lens pipeline without shipping a game engine. Keep GL independent of UI state.
+- **Performance:** UI should be quiescent in seated playback; GL must meet measured frame deadlines.
+- **Limitations:** combined Compose/native lifecycle complexity; Vulkan not needed for first version.
+- **Validation:** Stage03 non-VR screen, Stage05 stereo renderer, lifecycle recreation tests.
 
-- **Decision:** Jetpack Compose (Material 3) for all 2D UI; custom OpenGL ES 3.x renderer for the VR theatre. No game engine.
-- **Alternatives:** Unity (rejected: +30 MB runtime, C# toolchain, slower iteration for a cinema app); Views/XML (rejected: Compose is the recommended toolkit); Vulkan (rejected for v1: GLES 3.x suffices, better docs for this pipeline).
-- **Evidence:** [OFFICIAL] Compose BOM 2025.05.01; `media3-ui-compose` `PlayerSurface`.
-- **Reasoning:** Compose gives a polished lobby/library/seat-map fast; a custom GL renderer gives full control of the stereo/distortion budget.
-- **Performance:** Compose UI is idle during VR playback (no recomposition cost in the GL loop).
-- **Risks:** Two-world complexity (Compose + GL) — mitigated by the module boundary (ARCHITECTURE §2).
-- **Validation:** Stages 03 (Compose playback) and 05 (GL stereo) independently.
+## TD-04 — Cardboard SDK ownership (tracking + viewer geometry)
 
-## TD-04 — VR SDK: Cardboard (open-source) vs. custom-only
+- **Decision:** Pin Cardboard SDK v1.36.0 and use its head tracker, viewer profile parsing, eye/projection matrices and distortion mesh. Primary tracking is Cardboard only. Attempt its GLES2 distortion renderer in the single GLES3 context; if context/runtime behavior is incompatible, use Cardboard-provided eye/lens data and a GLES3 distortion pass derived from the returned mesh.
+- **Evidence/source:** official Cardboard release notes (v1.36.0 current; v1.35 Android sample moved to AGP9.2); NDK quickstart documents tracker, pose, eye matrices and distortion renderer; GLES3 retains GLES2 API compatibility by specification.
+- **Alternatives:** custom tracker + custom viewer QR parsing; Android rotation-vector primary; legacy GVR; always custom distortion shader.
+- **Reasoning:** one maintained open SDK owns headset tracking and viewer-specific optical data; avoid two fusion sources and hand-reimplemented distortion/profile parsing.
+- **Performance:** native tracker and mesh distortion should be lightweight but not measured; SDK/NDK increases build complexity.
+- **Limitations:** old SDK release notes/sample do not prove the exact GLES3-context interop on target; API behavior on Redmi Note 10 unknown.
+- **Validation:** Stage05 use Cardboard profile/test grid; assert exactly one tracker; inspect orientation continuity; distortion optical test through actual viewer; compare SDK distortion renderer and mesh fallback only if needed.
 
-- **Decision (recommended):** Adopt the **open-source Cardboard SDK v1.36** for **lens parameters + head tracker**, but implement the **distortion pass as a custom GLES 3.x shader** (Brown model) inside the theatre renderer, rather than using Cardboard's GLES 2.0 distortion renderer. Fallback: full Cardboard NDK integration if the custom shader proves incorrect.
-- **Alternatives:** (a) Full Cardboard NDK incl. its GLES 2.0 renderer (simplest correct distortion, but forces GLES 2.0 theatre or dual-context complexity); (b) fully custom (no Cardboard — must reimplement viewer profiles, QR pairing, head tracking; high effort, high error risk); (c) legacy GVR SDK (rejected — deprecated 2019).
-- **Evidence:** [OFFICIAL] Cardboard quickstart (NDK API: `CardboardLensDistortion`, `CardboardHeadTracker`, `CardboardOpenGlEs2DistortionRenderer`); release history v1.36.0 (Oct 2026) proves maintenance.
-- **Reasoning:** The distortion math (Brown k1/k2 + FOV normalization) is well-specified and shader-friendly; keeping one GLES 3.x context avoids the dual-context risk (R-04). Cardboard still gives us tested head tracking and viewer-profile parsing.
-- **Performance:** Custom shader distortion = one fullscreen pass per eye (negligible vs. scene). NDK head tracker is lightweight.
-- **Risks:** Custom distortion bugs (wrong coefficients, FOV mapping) — mitigated by Stage 05 test scene with known-good Cardboard parameters; NDK integration weight (CMake, NDK r27 ~750 MB in CI) — CI has disk/network, sandbox does not.
-- **Validation:** Stage 05 must show straight lines / right angles through the actual viewer (Cardboard calibration criterion).
+## TD-05 — Video decode once, draw for each eye
 
-## TD-05 — Video pipeline: decode once, render twice
+- **Decision:** One Media3 video decoder to one SurfaceTexture/OES texture; update on GL thread and sample the same current frame in left/right eye draws; Cardboard eye projection/distortion then presents.
+- **Evidence/source:** Android `SurfaceTexture`/Media3 surface API; Cardboard NDK stereo sample; no API requires a second decoder for stereo viewports.
+- **Alternatives:** separate decoder per eye; CPU-copy frames; use two full player instances.
+- **Reasoning:** decoder is source media once; stereo is a render transform, not two video streams. Avoid duplicated decode cost and clocks.
+- **Performance:** decode once; two scene/quad draws and distortion remain; total GPU work still must be measured.
+- **Limitations:** OES texture sharing, frame timing, viewport/UV mapping and decoder count unverified on Adreno 612.
+- **Validation:** Stage06 log one decoder instance, compare per-eye frame IDs/timestamps, verify mono/SBS eye mapping, A/V sync ±40 ms and 30-min playback.
 
-- **Decision:** Single Media3 ExoPlayer → single `SurfaceTexture` → single OES texture, sampled by both eye viewports in the GLES renderer.
-- **Alternatives:** Dual decoders (rejected: 2× decode CPU/GPU, A/V sync nightmare); CPU frame copy to two textures (rejected: bandwidth + latency); `TextureView` (rejected: higher power, worse timing than `SurfaceView`/`SurfaceTexture` path).
-- **Evidence:** [OFFICIAL] `SurfaceTexture` + OES texture docs; Media3 surface-type docs; AOSP protected-content-in-GL notes (unprotected path needs no special extensions).
-- **Reasoning:** This is the only architecture that fits the Adreno 612 budget while keeping A/V sync trivially correct (one clock, one decode).
-- **Performance:** Decode cost paid once; second eye costs one textured quad draw. Transform matrix applied per frame.
-- **Risks:** `updateTexImage()` threading (R-05); OES shader compile issues on some drivers — mitigated by Stage 06 spike before theatre work.
-- **Validation:** Stage 06: movie on curved screen in VR, frame-time log, A/V sync within ±40 ms (TEST_STRATEGY).
+## TD-06 — Tracking: Cardboard is the sole pose authority
 
-## TD-06 — Head tracking: gyro+accel fusion, magnetometer off by default
+- **Decision:** Cardboard `CardboardHeadTracker` (gyro + accelerometer fusion / predicted pose); no SensorManager rotation-vector fusion in parallel, no magnetometer correction. SensorManager presence query is diagnostics only. If unavailable, fallback to non-VR/fixed-pose debug mode.
+- **Evidence/source:** Cardboard C API docs state accelerometer/gyro, Kalman fusion, timestamp-predicted quaternion, OpenGL coordinate frame and pause/resume/recenter; Android docs define rotation vector separately.
+- **Alternatives:** Android `TYPE_ROTATION_VECTOR`; app-owned complementary/Kalman fusion; magnetic heading; blended systems.
+- **Reasoning:** Cardboard tracker is synchronized with Cardboard viewer/rendering geometry and supports target-time prediction. One source avoids double rotation and incompatible coordinate frames.
+- **Performance:** SDK filter is internal; app samples once per display frame; actual CPU/latency unknown.
+- **Limitations:** no physical translation; Cardboard position output includes a neck model and is ignored in v1. Yaw drift/comfort on target unknown; no magnetometer correction.
+- **Validation:** Stage07 axis-direction test, 10-minute drift, recenter, lifecycle pause/resume, motion-to-photon optical measurement. See `HEAD_TRACKING_DESIGN.md`.
 
-- **Decision:** Complementary fusion of gyroscope (short-term) + accelerometer gravity (long-term pitch/roll); yaw from gyro integration; user recenter action; magnetometer **off** by default (available as a settings option).
-- **Alternatives:** `TYPE_ROTATION_VECTOR` as-is (rejected as default: includes magnetometer, yaw jumps near metal); raw gyro only (rejected: unbounded drift); Kalman/Madgwick (deferred: complementary filter is sufficient for 3DoF cinema; upgrade if Stage 07 drift exceeds budget).
-- **Evidence:** [OFFICIAL] SensorManager types; Stanford EE267 IMU notes; Meta sensor-fusion blog (drift correction via gravity when |a|≈9.8 and rotation slow).
-- **Reasoning:** Cinema viewing is seated and slow — pitch/roll stability matters more than absolute yaw; recenter fixes yaw drift without magnetometer interference.
-- **Performance:** Fusion math is trivial (<0.1 ms/frame). `SENSOR_DELAY_GAME` rate.
-- **Risks:** Yaw drift over a 2-hour film (mitigated by recenter + optional magnetometer); sensor noise on this specific device (unknown until Stage 07).
-- **Validation:** Stage 07: 10-minute drift < 2°, motion-to-photon latency logged, comfort check.
+## TD-07 — Audio: Media3 PCM processor, no Oboe movie bridge
 
-## TD-07 — Audio: Oboe spatializer, reversible HRTF, no upmixing
+- **Decision:** Media3 manages movie demux/decode/buffering/AV clock/AudioTrack. Add optional reversible PCM processing with `DefaultAudioSink.Builder.setAudioProcessors` through custom `DefaultRenderersFactory.buildAudioSink`. Keep movie processor off by default. Disable offload/passthrough/tunneling when processing is active. No Oboe/OpenAL on movie path.
+- **Evidence/source:** official Media3 custom components and `DefaultAudioSink.Builder` docs; official Android AAudio docs state it is PCM stream input/output and does not decode; Android `AudioEffect` APIs are session/device-dependent.
+- **Alternatives:** platform AudioEffect-only; custom `MediaExtractor`+`MediaCodec`+PCM ring+Oboe output; OpenAL Soft.
+- **Reasoning:** supported PCM injection point preserves one Media3 playback clock and avoids a custom audio master. Oboe is useful for PCM output, not a drop-in ExoPlayer decoded-audio tap.
+- **Performance:** app processor adds bounded CPU work; output uses framework AudioTrack routing. Oboe native dependency avoided. Bluetooth low-latency is not assumed.
+- **Limitations:** HRTF implementation, processor group delay, exact channel handling, Bluetooth sync and ambience track alignment are unknown. Full dialogue separation impossible from a pre-mixed soundtrack.
+- **Validation:** Stage03 identity processor/bypass; Stage12 HRTF A/B, allocation/CPU/underruns; wired/Bluetooth AV test start/mid/end and seek. See `AUDIO_PIPELINE_DESIGN.md`.
 
-- **Decision:** Oboe/AAudio audio thread with convolution-based HRTF (screen-anchored), bypass toggle, separate ambience mixer. Staged: Stage 12 starts with processor-chain panning, graduates to convolution HRTF.
-- **Alternatives:** OpenSL ES (rejected — deprecated); ExoPlayer `AudioProcessor` only (simpler, less convincing — acceptable as Stage 12 step 1); third-party spatial libraries (rejected for v1: licensing/size); no spatialization (rejected: brief requires premium spatial audio).
-- **Evidence:** [OFFICIAL] Oboe docs (AAudio wrapper, lowest latency); OpenSL ES deprecation notice; AAudio latency figures (3–8 ms flagship, +10–20 ms mid-tier).
-- **Reasoning:** Oboe is the only maintained low-latency path; convolution HRTF is the only way to get convincing binaural cinema audio without fabricating channels.
-- **Performance:** HRTF convolution at 48 kHz stereo is feasible on Kryo 460 if implemented with partitioned convolution; must be measured (Stage 12). Bypass guarantees zero cost when off.
-- **Risks:** DSP implementation effort (largest single engineering risk in the project — R-06); headphone variance; A/V sync if spatializer buffers grow.
-- **Validation:** Stage 12: bypass A/B (no audible degradation when bypassed), sync held, subjective HRTF evaluation.
+## TD-08 — Movie library: MediaStore only
 
-## TD-08 — Movie library: MediaStore, scoped-storage-safe
+- **Decision:** query `MediaStore.Video.Media` using ContentResolver; use content URIs, modern permission split and partial-access handling; cache metadata and refresh on change.
+- **Evidence/source:** official MediaStore/scoped-storage API docs.
+- **Alternatives:** raw file paths / all-files access; SAF-only library.
+- **Reasoning:** permission-minimal scoped storage and good local-library UX.
+- **Performance:** metadata query and async thumbnails; no media bytes loaded wholesale.
+- **Limitations:** Android 13/14 permission variants require UI handling.
+- **Validation:** Stage04 API30 + API33/34/36 permission and mixed-container tests.
 
-- **Decision:** `MediaStore.Video.Media` query via `ContentResolver`, `content://` URIs only, `READ_MEDIA_VIDEO` (+ partial-access permission), cached repository with `ContentObserver` refresh.
-- **Alternatives:** Raw file paths / `MANAGE_EXTERNAL_STORAGE` (rejected: Play-policy-hostile, fragile on Android 11+); SAF picker only (rejected as sole method: poor library UX — keep as fallback for user-picked folders).
-- **Evidence:** [OFFICIAL] MediaStore + scoped storage docs; `READ_MEDIA_VIDEO` (API 33+), `READ_MEDIA_VISUAL_USER_SELECTED` (API 34+).
-- **Reasoning:** Standard, permission-minimal, survives Android 11+ storage changes.
-- **Performance:** One query per launch; thumbnails via `loadThumbnail` (async, cached).
-- **Risks:** Partial-access mode (user grants subset) — UI must handle gracefully.
-- **Validation:** Stage 04 on device with mixed library (MP4/MKV, long/short names).
+## TD-09 — Build/test pipeline: explicit docs-only vs. real Android build
 
-## TD-09 — Build & release: GitHub Actions CI, sideloaded signed APK
-
-- **Decision:** All builds in GitHub Actions (`.github/workflows/android-build.yml`); release APK signed with a key stored outside the repo; versioning via `versionCode`/`versionName` in Gradle.
-- **Alternatives:** Local-only builds (rejected: sandbox cannot build — KI-001; single-machine bus factor); Play Store (rejected for v1: sideload is the brief's deliverable).
-- **Evidence:** [VERIFIED] Sandbox egress blocks all Android build hosts (DEVICE_PROFILE §4).
-- **Reasoning:** CI is the only environment that can actually compile this project today; it also gives every future stage a reproducible build.
+- **Decision:** GitHub Actions `CINEMAX CI` with always-run docs validation; separate conditional Android build. Auto mode builds only if valid project files exist; manual `mode=android` fails if project is absent; docs mode never calls itself an APK build. Upload APK only after successful `assembleDebug`.
+- **Evidence/source:** previous smoke run 48459050596 passed while skipping all Android tasks; user review correctly identified it as misleading for build status. GitHub Actions supports conditions/job summaries.
+- **Alternatives:** one workflow called “Android build” that silently skips; docs-only green check reported as APK; local-only builds.
+- **Reasoning:** make check semantics auditable and avoid implying a build exists.
 - **Performance:** N/A.
-- **Risks:** CI minutes/cost; signing-key loss (mitigated: key backup in Drive `10_BACKUPS`, Stage 17).
-- **Validation:** Stage 02: CI produces an installable debug APK from a clean checkout.
+- **Limitations:** current docs-only check cannot validate AGP/SDK until Stage02; GitHub hosted runner has separate dependency/network behavior from sandbox.
+- **Validation:** current run must show docs job pass and summary “no APK attempted”; explicit android dispatch without Gradle project must fail; Stage02 auto run must execute `./gradlew ... assembleDebug` and upload APK.
+- **Source:** `CI_STRATEGY.md`.
 
-## TD-10 — Interaction: gaze + head + touch (no hand tracking)
+## TD-10 — Interaction: gaze/head/touch, no hand tracking
 
-- **Decision:** Gaze dwell + head-pointing + touch fallback. No camera, no MediaPipe, no hand models.
-- **Alternatives:** Camera hand tracking (postponed by brief); controller (no hardware); voice (rejected: unreliable in cinema context).
-- **Evidence:** Brief §4E; Cardboard magnet-button input is deprecated (Google recommends against magnets).
-- **Reasoning:** Works with the actual hardware (phone + viewer + optional Bluetooth clicker), zero privacy cost.
-- **Performance:** Negligible.
-- **Risks:** Gaze dwell fatigue — mitigated by generous dwell targets + touch alternative (Stage 13).
-- **Validation:** Stage 13 usability pass.
+- **Decision:** gaze dwell + head pointing + touch (and optional viewer button only if supported); no camera hand detection.
+- **Evidence/source:** product scope; Cardboard viewer button interaction docs; no camera permission required.
+- **Alternatives:** MediaPipe/camera hands (deferred); controller required; voice-only controls.
+- **Reasoning:** uses existing phone/viewer interfaces and avoids camera/model cost and privacy scope.
+- **Performance:** negligible; no CV inference.
+- **Limitations:** gaze dwell comfort and clicker compatibility unknown.
+- **Validation:** Stage13 usability/comfort tests with both VR and touch fallback.

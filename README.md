@@ -4,7 +4,7 @@
 
 CINEMAX VR turns a phone-based VR headset (Cardboard-compatible viewer) into a private cinema: browse your locally stored movies, pick a seat, walk down the aisle, sit down, and watch on an IMAX-inspired curved screen with head-tracked stereo rendering and spatial audio. A full non-VR cinema mode is included for ordinary viewing.
 
-**Status: Prompt 01 — Infrastructure, Research & Architecture (complete). No application code yet.** See [PROJECT_MASTER.md](PROJECT_MASTER.md) and [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+**Status: Prompt 01.1 — independent technical review corrections (documentation only). No application code or APK yet.** Prompt 02 remains gated on review, CI validation, Git push, and Drive sync. See [PROJECT_MASTER.md](PROJECT_MASTER.md), [PROMPT_01_1_REVIEW_REPORT.md](PROMPT_01_1_REVIEW_REPORT.md), and [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 ---
 
@@ -14,19 +14,19 @@ CINEMAX VR turns a phone-based VR headset (Cardboard-compatible viewer) into a p
 |---|---|
 | **Deliverable** | Installable Android APK (sideloaded; no Play Store dependency) |
 | **Target device** | Xiaomi Redmi Note 10 — Snapdragon 678, Adreno 612, 6 GB RAM, 6.43″ AMOLED 2400×1080 @ 60 Hz |
-| **VR mode** | Stereo rendering + lens-distortion correction + 3DoF head tracking (gyro/accelerometer fusion) |
+| **VR mode** | Stereo rendering + lens-distortion correction + Cardboard-managed 3DoF orientation (sole tracker) |
 | **Non-VR mode** | Full cinema UI + playback on the phone screen |
 | **Video** | Local files via MediaStore, decoded once with Media3/ExoPlayer, texture reused for both eyes |
-| **Audio** | Original soundtrack preserved; reversible binaural/HRTF spatialization; separate theatre ambience |
+| **Audio** | Media3-managed movie audio; optional reversible PCM processing; separate ambience; no fabricated surround or dialogue isolation |
 | **Interaction** | Gaze + head movement + touch (camera hand-tracking explicitly postponed) |
 | **Language / UI** | Kotlin + Jetpack Compose (Material 3) |
-| **Graphics** | OpenGL ES 3.x custom renderer (theatre scene + video quad) |
+| **Graphics** | OpenGL ES 3.x custom renderer (theatre + shared decoded video texture for both eyes) |
 
 ## What it is not
 
 - Not an official IMAX product and not Dolby-certified. No such claims are made anywhere in this project.
 - Not 6DoF positional tracking. Phone IMUs provide 3DoF orientation only; "walking down the aisle" is scripted locomotion, not tracked position.
-- Not photorealistic desktop-class graphics. The Adreno 612 is a lower mid-range GPU; the design targets convincing materials and lighting within a strict 60 fps stereo budget (see [PERFORMANCE_PLAN.md](PERFORMANCE_PLAN.md)).
+- Not photorealistic desktop-class graphics. The nominal 60 Hz target is unmeasured; performance gates are provisional (see [PERFORMANCE_PLAN.md](PERFORMANCE_PLAN.md) and [PERFORMANCE_VALIDATION.md](PERFORMANCE_VALIDATION.md)).
 - No fabricated surround channels. If the source is stereo, the output stays stereo (spatialized, not upmixed).
 
 ## Repository map
@@ -37,13 +37,19 @@ CINEMAX VR turns a phone-based VR headset (Cardboard-compatible viewer) into a p
 | [DEVICE_PROFILE.md](DEVICE_PROFILE.md) | Target-device verification (Redmi Note 10) and sandbox resource audit |
 | [FINAL_RESEARCH_REPORT.md](FINAL_RESEARCH_REPORT.md) | Evidence-graded research findings (official / verified / desk / unknown) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture, module map, data flows, threading |
+| [AUDIO_PIPELINE_DESIGN.md](AUDIO_PIPELINE_DESIGN.md) | Media3 PCM processing, alternatives, route/sync limitations |
+| [HEAD_TRACKING_DESIGN.md](HEAD_TRACKING_DESIGN.md) | Single Cardboard tracker, 3DoF, coordinate/lifecycle validation |
+| [BUILD_TOOLCHAIN.md](BUILD_TOOLCHAIN.md) | Pinned Android, Kotlin, Compose, Media3 and Cardboard versions |
+| [PERFORMANCE_VALIDATION.md](PERFORMANCE_VALIDATION.md) | Measurable targets and device profiling protocol |
+| [CI_STRATEGY.md](CI_STRATEGY.md) | Docs-only vs. actual APK CI semantics |
+| [PROMPT_01_1_REVIEW_REPORT.md](PROMPT_01_1_REVIEW_REPORT.md) | Independent review decisions, limitations and Prompt02 gate |
 | [TECH_DECISIONS.md](TECH_DECISIONS.md) | Every major decision with alternatives, evidence, risks, validation |
 | [TECH_RESEARCH.md](TECH_RESEARCH.md) | Technology-by-technology research notes and source links |
 | [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) | The complete 18-stage roadmap with acceptance criteria |
 | [PERFORMANCE_PLAN.md](PERFORMANCE_PLAN.md) | Frame budget, GPU/CPU/memory budgets, degradation ladder |
 | [RISK_REGISTER.md](RISK_REGISTER.md) | Risks, likelihood, impact, mitigations, owners |
 | [TEST_STRATEGY.md](TEST_STRATEGY.md) | Test levels, device matrix, pass/fail criteria |
-| [TASK_STATUS.md](TASK_STATUS.md) | Live task tracker (Prompt 01 status) |
+| [TASK_STATUS.md](TASK_STATUS.md) | Live task tracker (Prompt 01.1 review status) |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Known issues and blockers (incl. sandbox build impossibility) |
 | [DRIVE_INDEX.md](DRIVE_INDEX.md) | Google Drive project folder structure and links |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |

@@ -43,9 +43,33 @@
 | `TEST_STRATEGY.md` | [Open](https://docs.google.com/document/d/10Rems_VfjSZ5SdAwlTj6RiDzT06ILTkF/edit) |
 | `DRIVE_INDEX.md` | [Open](https://docs.google.com/document/d/1kcRuYKiKPtixZTweIG00KVYwSV6qPV98/edit) |
 
+## Prompt 01.1 review documents
+
+Upload revised/new documents to the existing root and matching folders below. For each new file, replace the pending link with the Drive URL after successful upload and verify by listing the destination folder. Existing Drive files are updated in place where possible; do not create another project root.
+
+| GitHub file | Drive destination | Drive copy |
+|---|---|---|
+| `AUDIO_PIPELINE_DESIGN.md` | `02_ARCHITECTURE` | [Open](https://docs.google.com/document/d/1fIXKI7Wu4Gg9UAWxXiVCEaiv9DtA203B0uEqSz9nY34/edit) |
+| `HEAD_TRACKING_DESIGN.md` | `02_ARCHITECTURE` | [Open](https://docs.google.com/document/d/1xoLi5CtYv758ZZ7tXL3ZO6qS3U_9pTu9DgxLjBObMw4/edit) |
+| `BUILD_TOOLCHAIN.md` | `02_ARCHITECTURE` | [Open](https://docs.google.com/document/d/1wJBFSf1HdN4fCrkBz5O8gSPyWmHhbgxtxb0f9J8Aa5E/edit) |
+| `PERFORMANCE_VALIDATION.md` | `07_TESTING` | [Open](https://docs.google.com/document/d/14ox_YIHEp_q5BA8lq75BcctwTaCXYL0lrZBODw-Nqkc/edit) |
+| `CI_STRATEGY.md` | `02_ARCHITECTURE` | [Open](https://docs.google.com/document/d/1ykMRn62kDZ4oRS7d6gTsU6hJeee_tj1f-uiP7ZOmoOk/edit) |
+| `PROMPT_01_1_REVIEW_REPORT.md` | `00_PROJECT_CONTROL` | [Open](https://docs.google.com/document/d/16u6BxRCHIjUoXHPvbVxLNgZblpA1iySG01_6NlVhY9A/edit) |
+
+## Prompt 01.1 revised existing copies
+
+The prior Prompt 01 links above remain valid but refer to earlier revisions until individually replaced below. Revised copies are being synchronized to the matching folders; do not treat an old link as current unless listed as verified here.
+
+| GitHub file | Current Prompt 01.1 Drive copy | Sync status |
+|---|---|---|
+| `TECH_DECISIONS.md` | [Open](https://docs.google.com/document/d/1zuqgPHkcddhbmuYJjATBZyAPBHpWgc0JTJs8sKmbu4s/edit) | Uploaded and destination listing verified |
+| `README.md`, `PROJECT_MASTER.md`, `ARCHITECTURE.md`, `TECH_RESEARCH.md`, `PERFORMANCE_PLAN.md`, `DEVELOPMENT_ROADMAP.md`, `RISK_REGISTER.md`, `TEST_STRATEGY.md`, `KNOWN_ISSUES.md`, `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `DRIVE_INDEX.md`, `CHANGELOG.md` | Pending links | Revised copies not yet uploaded/verified |
+
+The six new Prompt 01.1 design/review documents above were uploaded as Google Docs; their destination folders and file IDs were verified via Drive listings. The old Prompt 01 copies remain intact.
+
 ## Sync policy
 
 - **GitHub** holds source code + change history (authoritative).
 - **Drive** holds reports, exported deliverables, assets, builds, backups (mirrors + large files).
 - Prompt 01 copies above were uploaded to the matching folders. The index itself is in `00_PROJECT_CONTROL`.
-- Each stage: commit to GitHub first, then upload the stage's documents to the matching Drive folder, then record both links in the completion report.
+- Each stage: commit to GitHub first, then upload/update the stage's documents to matching folders, verify copies, then record the links in the completion report.

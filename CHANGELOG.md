@@ -2,6 +2,30 @@
 
 All notable project changes are recorded here. Dates use UTC. This project has not yet shipped an application build.
 
+## [Unreleased] — Prompt 01.1: Independent Technical Review (2026-12-10)
+
+### Added
+
+- Audio pipeline architecture choosing Media3-managed playback with optional PCM `AudioProcessor`; documented alternatives, route limitations and validation.
+- Head-tracking design selecting Cardboard `CardboardHeadTracker` as sole 3DoF orientation source.
+- Pinned Android toolchain proposal and measurable performance-validation plan.
+- CI strategy explicitly separating docs validation from a real APK build; explicit Android build expectation fails if project is absent.
+- Independent review report and cross-document validation script.
+
+### Changed
+
+- Updated architecture, decision records, research, performance plan, roadmap, risk/test strategy, known issues, task status, final report, project master and README to remove contradictory Oboe movie output / dual sensor tracking recommendations.
+- Updated GitHub Actions workflow for honest docs-only and Android build states.
+- Updated Drive index with Prompt 01.1 sync destinations; Drive links remain pending until verified uploads.
+
+### Validation
+
+- Local consistency validator passed: 19 required paths, internal links and architecture decision markers.
+- Markdown lint passed with pinned markdownlint-cli2 0.18.1; workflow YAML parsed successfully.
+- Local CI-equivalent checks passed; hosted GitHub Actions run remains pending.
+- Six new Drive docs and revised `TECH_DECISIONS.md` uploaded and destination listings verified; remaining revised documents/index synchronization pending after connector rate limit.
+- No Android build, APK, device experiment or performance test has run.
+
 ## [Unreleased] — Prompt 01: Infrastructure, Research & Architecture (2026-12-10)
 
 ### Added

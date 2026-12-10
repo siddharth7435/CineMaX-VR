@@ -1,8 +1,8 @@
 # PROJECT_MASTER — CINEMAX VR
 
 > Single source of truth for vision, scope, principles, and stage gates.
-> **Current stage: Prompt 01 (Infrastructure, Research & Architecture) — COMPLETE.**
-> Next: Prompt 02 (project skeleton + CI build). Do not start Prompt 02 until reviewed.
+> **Current stage: Prompt 01.1 — independent technical corrections and validation.** Documentation decisions are prepared; CI, Git/Drive verification and user sign-off gate Prompt 02.
+> No Android implementation has started. Do not start Prompt 02 until review is complete.
 
 ---
 
@@ -10,7 +10,7 @@
 
 Build an exceptionally immersive, high-end Android VR cinema experience for a phone-based VR headset — one luxurious 3D theatre, one massive IMAX-inspired curved screen, premium spatial headphone audio, and a complete cinema journey from lobby to seat to playback — on a modest target device (Redmi Note 10, Snapdragon 678 / Adreno 612).
 
-The final deliverable is an **installable Android APK** that runs in both **VR mode** (stereo, distortion-corrected, head-tracked) and **non-VR mode** (ordinary cinema UI on the phone screen).
+The final deliverable is an **installable Android APK** that runs in both **VR mode** (stereo, distortion-corrected, Cardboard-managed 3DoF orientation) and **non-VR mode** (ordinary cinema UI on the phone screen). These are design goals, not currently validated runtime behaviors.
 
 ## 2. Product definition
 
@@ -40,18 +40,18 @@ The final deliverable is an **installable Android APK** that runs in both **VR m
 
 ### 2.3 Audio
 
-- Preserve the original movie soundtrack exactly (no fabricated channels).
-- Theatre ambience is a **separate** layer from movie audio.
-- Binaural/HRTF spatialization: screen-anchored dialogue, spatial environmental sounds.
-- Spatial processing is **reversible** (bypass toggle, no destructive processing).
-- Audio-video synchronization maintained (ExoPlayer clock is the master).
+- Preserve the original movie soundtrack; do not fabricate surround channels or destructively rewrite source files.
+- Media3 owns movie decode, buffering and AV clock. Optional processing uses a reversible, bypassable PCM `AudioProcessor` in `DefaultAudioSink`; no unvalidated Oboe bridge for movie playback.
+- HRTF, if implemented, processes the complete available stereo mix; do not claim dialogue isolation/independent dialogue placement from mixed tracks.
+- Theatre ambience is a separate, optional layer. Independent player timing is not assumed sample-accurate; measure and disable if needed.
+- Measure AV sync and processing latency separately for wired and Bluetooth routes; Bluetooth latency is variable. See `AUDIO_PIPELINE_DESIGN.md`.
 
 ### 2.4 Head tracking (3DoF only)
 
-- Gyroscope + accelerometer fusion (complementary filter / rotation vector).
-- Magnetometer optional and off by default for yaw (metal interference).
-- Drift correction, calibration, latency budget, sensor-rate and battery/thermal analysis.
-- **Never** presented as 6DoF positional tracking.
+- Cardboard `CardboardHeadTracker` is the single primary orientation source; it owns gyro+accelerometer fusion and pose prediction.
+- Do not add a parallel SensorManager rotation vector or app fusion; sensor queries may diagnose presence only.
+- Recenter and lifecycle behavior are explicit; if tracking is unavailable, offer non-VR/fixed-pose diagnostic fallback.
+- **Never** presented as 6DoF positional tracking. Scripted aisle motion is virtual locomotion.
 
 ### 2.5 Explicitly out of scope (Prompt 01 decision)
 
@@ -76,24 +76,16 @@ Xiaomi Redmi Note 10 (6 GB variant): Snapdragon 678 (11 nm, Kryo 460), Adreno 61
 
 ## 5. Recommended architecture (summary — full detail in ARCHITECTURE.md)
 
-```
-┌─ Jetpack Compose UI (lobby, library, seat map, controls, settings) ─┐
-│  ViewModels + StateFlow · MediaStore repository · Navigation        │
-└──────────────────────────────┬──────────────────────────────────────┘
-                               │ Player / navigation intents
-┌──────────────────────────────▼──────────────────────────────────────┐
-│  Media3 ExoPlayer ──► MediaCodec ──► SurfaceTexture (OES texture)   │
-│  (decode ONCE)                    │                                  │
-│                                   ▼                                  │
-│  OpenGL ES 3.x renderer: theatre scene + video quad, stereo eyes,    │
-│  Cardboard lens-distortion pass, head-tracked camera                │
-└──────────────────────────────┬──────────────────────────────────────┘
-                               │
-┌──────────────────────────────▼──────────────────────────────────────┐
-│  Audio: ExoPlayer track ──► Oboe/AAudio spatializer (HRTF,          │
-│  reversible) + separate ambience layer                              │
-└─────────────────────────────────────────────────────────────────────┘
-Sensors: SensorManager (gyro + accel fusion, rotation vector) ──► renderer camera
+```text
+Compose UI / ViewModels ── player intents/state ── Media3 ExoPlayer
+                                                   ├─ video decoder once → SurfaceTexture/OES
+                                                   │                       → GLES stereo eye draws
+                                                   │                       → Cardboard projection/distortion
+                                                   └─ audio decoder → PCM AudioProcessor (optional/bypass)
+                                                                      → DefaultAudioSink/AudioTrack
+                                                                      → Android audio route
+Cardboard CardboardHeadTracker (sole pose source) ── predicted orientation → both eye views
+Theatre ambience remains a separate optional asset/player.
 ```
 
 ## 6. Stage gates (18 stages — full detail in DEVELOPMENT_ROADMAP.md)
@@ -101,28 +93,28 @@ Sensors: SensorManager (gyro + accel fusion, rotation vector) ──► renderer
 | # | Stage | Gate (must pass to proceed) |
 |---|---|---|
 | 01 | Infrastructure, research, architecture | This document set committed + Drive created + reviewed |
-| 02 | Project skeleton + CI build | Debug APK builds in CI; installs and launches |
-| 03 | Non-VR playback core | Local video plays with controls, no dropped frames on test clip |
+| 02 | Project skeleton + CI build | Exact pinned toolchain builds, APK installs and launches |
+| 03 | Non-VR playback core | Local video plays/seek works; unsupported media fails gracefully |
 | 04 | Movie library (MediaStore) | Library lists device videos with thumbnails/durations |
-| 05 | VR renderer + stereo + distortion | Stereo test scene renders at 60 fps in headset |
-| 06 | Video-in-VR (SurfaceTexture) | Movie plays on curved screen in VR, A/V sync verified |
-| 07 | Head tracking (3DoF) | Head look-around stable, drift within budget over 10 min |
-| 08 | Theatre environment (static) | Theatre scene renders at 60 fps stereo on target GPU class |
+| 05 | VR renderer + stereo + distortion | Cardboard viewer geometry/eye mapping measured; frame data recorded |
+| 06 | Video-in-VR (SurfaceTexture) | One decoder feeds both eye draws; wired AV sync measured against ±40 ms target |
+| 07 | Head tracking (3DoF) | Cardboard sole tracker; drift/latency measured on target device |
+| 08 | Theatre environment (static) | Full scene meets measured frame gate or graphics tier is reduced |
 | 09 | Lighting, materials, screen glow | Lighting states (dim/bright) verified visually + perf |
 | 10 | Lobby + seat selection UI | Full flow: lobby → library → seat map → seat chosen |
 | 11 | Aisle walk + seated transition | Scripted walk reaches chosen seat, comfort-checked |
-| 12 | Spatial audio (HRTF, reversible) | Bypass A/B verified; no channel fabrication; sync held |
+| 12 | Optional spatial audio (reversible PCM processing) | Processor/bypass and AV sync measured; no upmix or dialogue-isolation claims |
 | 13 | Playback controls + interval | Floating controls + interval lighting/interface verified |
 | 14 | Non-VR cinema mode parity | Non-VR mode matches VR features minus stereo/tracking |
-| 15 | Performance + thermal tuning | 60 fps sustained 30 min; degradation ladder exercised |
+| 15 | Performance + thermal tuning | 30/60-min device measurements recorded; graphics-first degradation ladder exercised |
 | 16 | Device validation (Redmi Note 10) | Full checklist on physical device; results recorded |
 | 17 | Release hardening + packaging | Signed release APK, versioning, release notes |
 | 18 | Final review + handover | ChatGPT review closed; Drive + GitHub synchronized |
 
 ## 7. Quality priorities (in order)
 
-1. Reliable movie playback. 2. Correct stereo rendering. 3. Accurate, comfortable head tracking. 4. Audio-video synchronization. 5. Premium audio. 6. Visual quality. 7. Performance and thermal stability. 8. Interaction quality.
+1. Stable movie playback. 2. Correct stereo rendering. 3. Reliable head tracking. 4. Audio-video synchronization. 5. Optional audio processing. 6. Theatre effects. 7. Interaction. Reduce environment detail/shadows/reflections/post-processing before compromising items 1–4. Performance gates are provisional until measured; no 90 FPS or desktop-class graphics claim.
 
-## 8. Open questions for the reviewer (ChatGPT)
+## 8. Review decisions and open questions
 
-See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and [RISK_REGISTER.md](RISK_REGISTER.md). Headline items: Cardboard NDK integration weight vs. custom distortion shader (TECH_DECISIONS TD-04); HRTF implementation path (TD-07); whether to target compile SDK 35 vs 36 (TD-02); Redmi Note 10 sensor rates and codec list (unknown until device is connected).
+Prompt 01.1 selects Media3 PCM processing (not Oboe movie output), Cardboard as sole tracking source, and the pinned toolchain in `BUILD_TOOLCHAIN.md`. See `PROMPT_01_1_REVIEW_REPORT.md`, `AUDIO_PIPELINE_DESIGN.md`, and `HEAD_TRACKING_DESIGN.md`. Still unknown: exact all-module build, Cardboard GLES interop, quaternion component order at JNI, target phone codec/sensor/audio behavior, A/V sync, performance and thermal results. See `KNOWN_ISSUES.md` and `RISK_REGISTER.md`.

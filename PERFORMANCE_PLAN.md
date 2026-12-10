@@ -1,66 +1,47 @@
-# PERFORMANCE_PLAN — Budgets & Degradation Ladder
+# PERFORMANCE_PLAN — Frame, Playback, Audio and Thermal Budgets
 
-> All budgets are **targets (desk-researched)** until measured in Stages 05–08/15. No benchmark has been run in this project. The Adreno 612 is a lower mid-range GPU — this plan assumes it and budgets accordingly.
+> **Targets only, not benchmark results.** Current device data are desk-researched. Use `PERFORMANCE_VALIDATION.md` for precise instrumentation, routes and pass criteria. No Redmi Note 10 test has been completed.
 
----
+## 1. Priorities
 
-## 1. Frame budget (60 fps stereo)
+1. Stable movie playback. 2. Correct stereo. 3. Reliable head tracking. 4. AV sync. 5. Audio processing. 6. Theatre graphics/effects. Environment detail is degraded first; playback, eye correctness, tracking and sync are protected.
 
-| Item | Budget | Notes |
-|---|---|---|
-| Frame interval | 16.6 ms | 60 Hz panel |
-| CPU (main + media) | ≤ 8 ms | ExoPlayer decode + fusion + logic |
-| GPU (scene + video + distortion) | ≤ 12 ms | Must overlap CPU; total frame ≤ 16.6 ms |
-| Motion-to-photon (sensor → pixels) | < 50 ms target | Logged in Stage 07 |
-| Eye buffers | 2 × (1200×1080) | Half of 2400×1080 per eye |
-| Render scale | 1.0 default; 0.85 / 0.7 fallbacks | First degradation lever (§6) |
+## 2. Frame model
 
-## 2. GPU budget (Adreno 612, GLES 3.2)
+- The target panel is nominally 60 Hz: one frame deadline is about **16.67 ms**. Stereo means both eye images are generated for a display frame; it does not mean 120 FPS.
+- Initial pass target: p95 presented-frame interval ≤16.67 ms, missed-vsync ≤1% during 30-minute warm soak. Record p50/p95/p99 and cold/warm/thermal phases. This is a gate proposal, not a verified capability.
+- Initial GPU completion p95 ≤12 ms target and render-thread CPU p95 ≤8 ms target provide scheduling margin. If vendor counters cannot be read, use FrameTimeline and renderer pass times; do not fabricate utilization percentages.
+- Motion-to-photon p95 <50 ms is a target only; optical measurement on the physical device is required.
 
-| Item | Budget | Notes |
-|---|---|---|
-| Triangles / frame | ≤ 300k (target) | Theatre is low-poly + baked lighting |
-| Draw calls / frame | ≤ 120 | Batch static geometry; seats instanced |
-| Textures | ≤ 40 bound / frame | Atlas where possible |
-| Dynamic lights | 1 (screen glow) + baked ambient | No per-pixel multi-light |
-| Shadows | Baked AO only (no dynamic shadow maps in v1) | Biggest saver |
-| Video quad | 2 draws (one per eye) + distortion 2 passes | Decode paid once (TD-05) |
+## 3. Media and GPU workload
 
-## 3. CPU budget (Kryo 460)
+- One Media3 video decoder → one `SurfaceTexture`/OES video frame → sample once for left eye, once for right eye. One decoder is expected; two-eye rasterization and distortion still cost GPU time. Verify codec count/frame freshness in Stage06.
+- 1080p H.264 baseline: hardware MediaCodec where available; do not assume H.265/HEVC, 4K or high bitrate support until `MediaCodecList` is queried on the phone.
+- Initial geometry/textures are authoring budgets, not evidence: keep seats instanced/batched; aim for under 120 draw submissions and 300k triangles/frame as ceilings to be revised from first profiling. Bake static lighting/AO; no dynamic shadow maps or global illumination in v1.
+- Initial app PSS target ≤400 MB while playing; theatre GPU assets target ≤100 MB; thumbnail cache ≤50 MB. Measure PSS/GPU allocations and revise after real builds; decoder buffers are device-controlled.
 
-| Item | Budget |
-|---|---|
-| Video decode (H.264 1080p) | Hardware decoder (MediaCodec) — CPU near-zero |
-| Sensor fusion | < 0.1 ms/frame |
-| HRTF convolution (48 kHz stereo) | Partitioned convolution; measured in Stage 12; bypass = 0 |
-| Compose UI during playback | Idle (no recomposition in GL loop) |
+## 4. CPU, audio and tracking
 
-## 4. Memory budget (6 GB device)
+- Decode remains in Media3/MediaCodec; log decoder names, dropped frames and playback errors. No assertion of “near-zero CPU.”
+- Tracking uses one Cardboard tracker; no app fusion loop. Record pose query/render timestamps, dropped vsync and measurable optical latency.
+- Media3 PCM processor must allocate only at configure time, not block or perform I/O in buffer processing, and keep p99 processing time under half of the input block duration with zero underruns. Movie route is Media3 AudioTrack, not Oboe.
+- AudioProcessor/group delay and wired/Bluetooth route AV sync are measured separately. Movie audio remains authoritative; disable/ bypass optional DSP if sync or processing budget fails.
 
-| Item | Budget |
-|---|---|
-| App PSS | ≤ 400 MB target |
-| Video decoder buffers | Bounded by MediaCodec (1080p ≈ tens of MB) |
-| Theatre assets | ≤ 100 MB (textures atlased, geometry low-poly) |
-| Thumbnail cache | ≤ 50 MB (Coil/disk cache) |
+## 5. Memory, thermal and battery
 
-## 5. Battery & thermal
+- App PSS ≤400 MB is a starting ceiling for the 6 GB target variant, not a measured allocation.
+- 30-minute warm soak plus 60-minute extended run, fixed brightness and unplugged; report Android thermal status, battery temperature where available, frame timing, decoder errors, battery percentage and route. Target no crashes/severe thermal state; battery guardrail initially ≤30 percentage points/hour, subject to baseline and repeatability.
+- No claims about full-film runtime or battery life until a physical 2-hour test is recorded. Do not compare runs with different brightness, room temperature, charge state, case, route or source clip without labeling them.
 
-- 5000 mAh battery; 60 fps stereo + decode + HRTF is the worst case. Stage 15 measures drain over 30 min; target: full film (2 h) without thermal throttle. Mitigations: render-scale tiers, ambience/HRTF bypass, brightness guidance.
+## 6. Graphics quality ladder
 
-## 6. Degradation ladder (in order — never compromise playback/tracking first)
+1. Disable dynamic reflections and shadows; use baked lighting/AO.
+2. Reduce nonessential theatre props, detail/LOD, material complexity and draw submissions.
+3. Reduce screen glow/postprocess quality.
+4. Reduce render scale in controlled steps (1.0 → 0.85 → 0.70) without changing viewer distortion or stereo alignment.
+5. Disable optional HRTF processing then ambience if CPU/audio timing requires it.
+6. Do not degrade playback, left/right image correctness, Cardboard pose, or AV sync.
 
-1. Render scale 1.0 → 0.85 → 0.7.
-2. Screen-glow light quality (fewer glow samples).
-3. Theatre detail (hide non-essential props; LOD).
-4. HRTF convolution → processor-chain panning → bypass.
-5. Ambience layer off.
-6. **Never degraded:** video decode/playback, stereo correctness, head tracking, A/V sync.
+## 7. Detailed validation
 
-## 7. Measurement plan
-
-- Frame-time instrumentation from Stage 05 (p50/p95/p99 + dropped-frame count).
-- A/V sync measurement in Stage 06 (±40 ms gate).
-- Drift + latency logs in Stage 07.
-- 30-min soak + thermal + battery in Stage 15.
-- All logs to Drive `07_TESTING`; no numbers quoted without a log behind them.
+`PERFORMANCE_VALIDATION.md` covers video decode, both eye renders, GPU/CPU profiling, memory, thermal, sensor latency, audio DSP, Bluetooth and battery. Stage gates require raw traces/logs on the actual Redmi Note 10. Until then, all numbers in this plan are provisional engineering targets, not runtime facts.

@@ -1,107 +1,102 @@
-# ARCHITECTURE — CINEMAX VR
+# ARCHITECTURE — CINEMAX VR (Prompt 01.1 review revision)
 
-> Status: **Prompt 01 architecture (desk-researched, untested)**. Every integration point must be experimentally validated in Stages 02–07. No code exists yet.
-
----
+> Architecture remains planning-only: no app code exists and no end-to-end component has been compiled or run. The diagrams now describe concrete audio/tracking ownership. Decisions and evidence are in `TECH_DECISIONS.md`, `AUDIO_PIPELINE_DESIGN.md`, `HEAD_TRACKING_DESIGN.md`, and `BUILD_TOOLCHAIN.md`.
 
 ## 1. System overview
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  APP PROCESS (single process, multiple threads)                     │
-│                                                                     │
-│  ┌─ Compose UI thread ──────────────────────────────────────────┐   │
-│  │ Lobby · Library · SeatMap · Controls · Interval · Settings   │   │
-│  │ ViewModels (StateFlow) · Navigation-Compose                  │   │
-│  └──────────────────────────────┬───────────────────────────────┘   │
-│                                 │ session/player state              │
-│  ┌──────────────────────────────▼───────────────────────────────┐   │
-│  │ Media layer (background thread)                                │   │
-│  │  Media3 ExoPlayer ──► MediaCodec ──► SurfaceTexture ──┐        │   │
-│  │  MediaStore repository (library metadata)               │        │   │
-│  └───────────────────────────────────────────────────────┼────────┘   │
-│                                                          │ OES tex  │
-│  ┌───────────────────────────────────────────────────────▼────────┐   │
-│  │ GL thread (dedicated)                                          │   │
-│  │  Theatre scene (GLES 3.x) + video quad + stereo eyes           │   │
-│  │  Cardboard distortion pass ──► screen (2400×1080)              │   │
-│  └──────────────────────────────▲─────────────────────────────────┘   │
-│                                 │ head pose                         │
-│  ┌──────────────────────────────┴─────────────────────────────────┐   │
-│  │ Sensor layer (SensorManager, SENSOR_DELAY_GAME)                │   │
-│  │  Gyro + accel fusion (complementary) · recenter · calibration  │   │
-│  └────────────────────────────────────────────────────────────────┘   │
-│                                                                     │
-│  ┌─ Audio: ExoPlayer track ──► Oboe/AAudio spatializer ──► out ──┐   │
-│  │         Ambience player (separate) ──► mixer ──► out           │   │
-│  └────────────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────┘
+```text
+Compose UI thread
+  lobby / library / seat map / controls / interval / settings
+  ViewModels + state + player commands
+       │
+       ├──── MediaStore repository ─────── content:// URI list
+       │
+       └──── playback state / player commands
+                     │
+Media3 ExoPlayer (single player master for movie A/V)
+  MediaSource/extractor ── video decoder ── SurfaceTexture/OES ──────┐
+  MediaSource/extractor ── audio decoder ── PCM AudioProcessor chain │
+                                             │                      │
+                                             ▼                      ▼
+                                  DefaultAudioSink/AudioTrack   GL render thread
+                                  AudioFlinger / Audio HAL      theatre + video quad
+                                             │                  left and right eye
+                                     output route               Cardboard distortion
+                                                               └─► display
+
+Native Cardboard SDK v1.36.0
+  one CardboardHeadTracker: gyro+accelerometer fusion/prediction
+  Cardboard viewer profile + eye/projection/distortion geometry
+  no second SensorManager orientation stream
 ```
 
-## 2. Module map (Gradle modules, created in Prompt 02)
+Theatre ambience is a separately controllable low-level asset. Initial option: a second Media3 audio-only player, with an explicit note that Android mixes two AudioTracks and does not guarantee a single sample-accurate in-app mixer. Do not route movie audio to Oboe or run a second tracking filter.
+
+## 2. Project modules (planned)
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| `:app` | Entry point, DI wiring, navigation, theme | all below |
-| `:ui` | Compose screens + ViewModels (lobby, library, seat map, controls, interval, settings) | `:media`, `:vr` (session state) |
-| `:media` | ExoPlayer wrapper, MediaStore repository, playback session, A/V clock | Media3, AndroidX |
-| `:vr` | GLES 3.x renderer, theatre scene, video quad, stereo/distortion, head-tracking camera | Cardboard SDK (TD-04), `:media` (texture) |
-| `:audio` | Oboe spatializer (HRTF), ambience mixer, bypass control | Oboe/AAudio (NDK), `:media` (clock) |
-| `:sensors` | Sensor fusion, calibration, recenter, drift metrics | Android SensorManager |
-| `:common` | Shared models (Movie, Seat, TheatreState), utils, logging | — |
+| `:app` | Entry point, lifecycle, DI wiring, navigation, permissions | all app modules |
+| `:ui` | Compose screens + ViewModels (lobby, library, seat map, controls, interval, settings) | `:media`, shared session state |
+| `:media` | Media3 ExoPlayer session, MediaStore repository, player state/commands, AV-sync telemetry | Media3 1.11.1 |
+| `:vr` | GLES 3.x scene, OES video quad, stereo eye render, Cardboard projection/distortion, head pose application | Cardboard v1.36.0 NDK |
+| `:audio` | Media3 PCM `AudioProcessor` implementation, bypass/control, optional ambience-player wrapper | Media3 1.11.1; no Oboe movie route |
+| `:common` | Shared models (Movie, Seat, TheatreState), logging, time utilities | — |
 
-**Dependency rule:** `:vr` never imports `:ui`; `:ui` never touches GL. Communication is via immutable state + intents (see §4). This keeps the GL thread free of UI work and makes the non-VR mode (Stage 14) a pure `:ui` + `:media` composition.
+Sensor discovery is diagnostic only (check gyro/accel presence); no independent `:sensors` fusion module. Cardboard owns tracking and its lifecycle. If native ownership suggests one module is excessive at initial build, modules may be collapsed without changing API ownership boundaries.
 
-## 3. Key data flows
+**Dependency rule:** `:vr` does not import `:ui`; `:ui` does not call GL directly. Compose sends player/session intents; player state flows back through a shared state model. GL and audio processing are never blocked by UI work. Non-VR mode remains `:ui` + `:media` without the Cardboard tracker/render path.
 
-### 3.1 Video (decode once, render twice)
+## 3. Video rendering data flow (one decoder, two eyes)
 
-1. `:media` sets `ExoPlayer.setVideoSurface(surfaceFromSurfaceTexture)`.
-2. MediaCodec decodes → `SurfaceTexture` buffer queue → `onFrameAvailable` (GL thread).
-3. GL thread calls `updateTexImage()`, reads `getTransformMatrix()`, binds OES texture.
-4. Renderer draws the video quad **twice**: left viewport (UV u∈[0,0.5] for SBS, or full frame for mono-in-VR) and right viewport. One texture, two draws, zero copies.
-5. Cardboard distortion pass remaps both eye buffers to the screen.
+1. Media3 sets its video output to a `Surface` backed by one `SurfaceTexture` attached to the GL context.
+2. MediaCodec decodes the source once and queues frames to the producer/consumer SurfaceTexture pipeline.
+3. `onFrameAvailable` only signals the GL thread; GL thread calls `updateTexImage()` once for the newest frame and reads its transform matrix.
+4. Bind the one `GL_TEXTURE_EXTERNAL_OES` texture. Draw the screen/video quad in the left eye pass, then draw it again in the right eye pass with per-eye view/projection and source-layout UVs (mono repeats full image; SBS uses eye half as specified). The decoder is not duplicated.
+5. Render each eye into Cardboard-compatible eye targets; Cardboard's viewer-derived lens mesh/distortion pass maps those to the phone display.
+6. All texture access and eye rendering stays on the owning GL context/thread. No CPU copy of decoded video frames.
 
-### 3.2 Head pose
+**Status:** Android documents SurfaceTexture/OES and Cardboard documents stereo/distortion APIs; this exact integration is desk-researched. Stage 06 must verify decoder count, current-frame reuse, timestamps and eye correctness on hardware.
 
-`SensorManager` gyro+accel events → `:sensors` complementary fusion → quaternion → `:vr` camera matrix (per frame, latest pose). Recenter resets yaw. Pose timestamp is used for motion-to-photon latency logging (Stage 07).
+## 4. Audio flow and master clock
 
-### 3.3 Audio
+- Media3 owns demux, decode, buffering, seek, pause/resume and presentation timestamps for movie video and movie audio.
+- When processing is enabled, decoded audio goes through `DefaultAudioSink`'s custom `AudioProcessor` chain in PCM mode, then Android `AudioTrack` and the active output route. Offload/passthrough/tunneling are disabled for the processing path because they can bypass the processor.
+- Movie ExoPlayer remains the AV master. The processor does not create a second wall clock or output stream. Its latency/group delay must be measured; if sync exceeds ±40 ms, bypass processing or add a validated timing correction.
+- Optional ambience is a separate track/player with its own gain/mute, not mixed into the soundtrack. If it causes timing or route issues, disable it or build an explicit shared Media3 sink/mixer—do not assume Oboe syncs automatically.
+- See `AUDIO_PIPELINE_DESIGN.md` for concrete API integration and alternatives.
 
-ExoPlayer audio track → Oboe input → HRTF convolution (screen-anchored) → mixer (movie + ambience) → AAudio output. Bypass toggle routes movie audio directly (reversible, TD-07). ExoPlayer position is the A/V master clock; the spatializer never re-times audio.
+## 5. Head pose ownership and render timing
 
-### 3.4 Library
+- One `CardboardHeadTracker` instance is the only head orientation source in VR. Its implementation fuses accelerometer + gyroscope and predicts pose for a requested timestamp. SensorManager is queried only for presence diagnostics; it is not registered for a second live orientation feed.
+- On each display frame, request Cardboard pose for predicted presentation time in the Android boot-time clock domain. Convert that single pose to the GL camera convention and apply once to both eye passes.
+- Use Cardboard viewer profile eye/projection data and distortion geometry. Consume orientation only in v1; ignore Cardboard neck-model position. Scripted aisle walk changes virtual scene state and is not measured 6DoF movement.
+- Pause/resume tracker with VR Activity lifecycle; release once on destroy; stop tracking in non-VR mode. If sensor/pose invalid, leave VR mode or show a fixed-pose diagnostic mode; never silently blend a second tracker.
+- Full coordinate contract and measurement plan: `HEAD_TRACKING_DESIGN.md`.
 
-`MediaStore` query (once + on change) → repository → `StateFlow<List<Movie>>` → library UI. Only `content://` URIs flow to ExoPlayer.
+## 6. OpenGL/Cardboard integration
 
-## 4. Threading model
+Cardboard v1.36.0 NDK supplies viewer profile parsing, head tracker, eye matrices/projections and distortion mesh/renderer. The planned scene context requests GLES 3.0; GLES 3.x is backward-compatible with GLES 2 calls, but Cardboard's `CardboardOpenGlEs2DistortionRenderer` running in the same GLES 3 context must be validated in Stage 05. It is not acceptable to silently create a second tracker or use an unrelated context. If the SDK distortion renderer cannot share the selected context reliably, use Cardboard's eye/lens data and implement a GLES 3 distortion pass from its mesh/UV geometry (fallback only after optical validation).
+
+## 7. Threading / real-time rules
 
 | Thread | Work | Must never block on |
 |---|---|---|
-| Main (Compose) | UI composition, input | GL, decode, I/O |
-| GL thread | `updateTexImage`, scene draw, distortion | UI, disk, network |
-| Media thread | ExoPlayer, MediaStore queries | GL |
-| Audio thread (Oboe, realtime priority) | HRTF + mix | allocation, I/O, locks |
-| Sensor callback | Fusion math (tiny) | GL, UI |
+| Main (Compose) | UI composition, interaction, player commands | GL, decoder, disk, network |
+| GL/render thread | SurfaceTexture update, theatre draws, per-eye render, distortion | UI, filesystem, player blocking calls |
+| Media3 playback thread(s) | demux, codec scheduling, AudioProcessor path and sink writes | GL, main-thread locks |
+| Cardboard internal sensor thread(s) | SDK-owned sensor fusion/prediction | app-owned waiting/secondary fusion |
+| Optional audio-processor callback context | bounded PCM transform, fixed-size state | allocation, I/O, blocking locks, UI calls |
 
-## 5. Critical integration risks (architecture-level)
+## 8. Non-VR mode
 
-- **R-04 (EGL context sharing):** Cardboard's distortion renderer is GLES 2.0; the theatre is GLES 3.x. Both must render into the same window surface. Options: (a) single GLES 3.x context + custom distortion shader (no Cardboard renderer, only Cardboard lens params + head tracker); (b) Cardboard NDK with its renderer and theatre as GLES 2.0. TD-04 recommends (a) — see TECH_DECISIONS.
-- **R-02 (frame budget):** theatre + video + distortion must fit 16.6 ms on Adreno 612. Mitigated by baked lighting, low-poly geometry, single dynamic light (PERFORMANCE_PLAN).
-- **R-05 (SurfaceTexture threading):** `updateTexImage()` must run on the GL thread owning the texture; `onFrameAvailable` arrives on an arbitrary thread — marshal via handler, never call directly.
+Use the same Media3 movie player and Compose UI; connect the player to the normal `PlayerSurface`/SurfaceView path. Do not start Cardboard tracking or GL stereo renderer. The movie processor can be bypassed or used identically. Library, playback, seek, interval, ambience control and seat choice can remain shared; stereo, lens distortion and head tracking are VR-only.
 
-## 6. Non-VR mode
+## 9. Explicitly avoided architectures
 
-Same `:media` player, same `:ui` screens, `PlayerSurface` composable instead of the GL renderer. No stereo, no distortion, no head tracking. Feature parity except VR-only capabilities (Stage 14).
-
-## 7. Security / privacy
-
-Local files only; no network calls in v1; no analytics; no camera use (hand-tracking postponed). MediaStore access is read-only with the minimum permission set (§6 of TECH_RESEARCH). APK is sideloaded; release signing key is stored outside the repo (Stage 17).
-
-## 8. What this architecture deliberately avoids
-
-- No Unity/Unreal (APK size, build complexity, licensing — TD-03).
-- No second video decode for the second eye (TD-05).
-- No OpenSL ES (deprecated — TD-07).
-- No legacy GVR SDK (dead since 2019 — TD-04).
-- No magnetometer-dependent yaw by default (TD-06).
+- No Media3 → arbitrary Oboe bridge assumed. A custom ring buffer + one clock/sink architecture would be required (AUDIO_PIPELINE_DESIGN Option B).
+- No two decoders for left/right eye.
+- No Cardboard head pose combined with SensorManager rotation vector or home-grown fusion.
+- No 6DoF claim, camera hand tracking, MediaPipe, or hand models.
+- No OpenAL dependency merely to claim spatial audio.
+- No DRM/protected-content-in-GL promise in v1.

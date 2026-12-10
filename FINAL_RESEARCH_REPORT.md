@@ -1,105 +1,90 @@
-# FINAL_RESEARCH_REPORT — CINEMAX VR Prompt 01
+# FINAL_RESEARCH_REPORT — CINEMAX VR Prompt 01.1
 
-> **Evidence standard:** findings are graded **[OFFICIAL]** (officially documented) · **[VERIFIED]** (experimentally verified in this project) · **[DESK]** (desk-researched but untested) · **[UNKNOWN]** (requires validation).
-> **Headline honesty statement:** nothing in this project is [VERIFIED] yet. No code has been compiled, no device connected, no benchmark run. The sandbox cannot build Android (see DEVICE_PROFILE §5). All architecture below is therefore [OFFICIAL]+[DESK] and must be experimentally validated in Stages 02–07 before it is trusted.
+> **Scope:** independent technical review corrections and architecture validation. No Android app was implemented or built. Evidence grades: **[OFFICIAL]** authoritative API/release documentation; **[DESK]** reasoned design based on sources, untested; **[EXPERIMENT]** actually run with evidence; **[UNKNOWN]** remains unvalidated. This repository contains no Android implementation experiment or target-device result. Repository/CI/Drive operations may be verified separately by their logs.
 
----
+## 1. Executive decision
 
-## 1. Executive summary
+The corrected architecture is **technically coherent enough to proceed to Prompt 02 after user review**, but it is **not device-validated and not a build-ready implementation**. Prompt 01.1 selects: Media3-owned movie playback with optional reversible PCM `AudioProcessor`; Cardboard SDK as the single orientation source; pinned AGP/Gradle/JDK/SDK/Kotlin/Compose/Media3/Cardboard native toolchain; explicit performance/AV/sensor validation and honest docs-only CI semantics.
 
-CINEMAX VR is **technically feasible** on the Redmi Note 10 with the recommended stack (Kotlin + Compose + Media3 + OpenGL ES 3.x + Cardboard SDK + Oboe), provided the graphics budget is respected. The three highest-risk unknowns are (1) sustained 60 fps stereo on the Adreno 612 with the theatre scene + video texture, (2) head-tracking comfort/drift on the actual device sensors, and (3) HRTF quality vs. implementation cost. All three have staged validation plans (Stages 05–07, 12) and degradation fallbacks (PERFORMANCE_PLAN §6). No showstopper was found in research.
+**Recommendation: NOT READY for Prompt 02 at this moment.** This is a process gate, not a claim of technical infeasibility: Prompt 01.1 must first complete its self-audit, docs CI, branch push, and Drive mirror verification, and the user must review/approve the architecture and pins. Once those are done, recommend **READY to start Stage 02 only** (project skeleton and actual build), not ready to claim performance, tracking, audio, or product readiness.
 
-## 2. Findings by area
+No Prompt 02 implementation is started here.
 
-### 2.1 Platform & language
+## 2. Corrected architecture decisions
 
-| Finding | Grade |
-|---|---|
-| Kotlin + AGP 8.13/Gradle 8.13 (or AGP 9.x) + Kotlin 2.x is the current stable Android toolchain | [OFFICIAL] |
-| Cardboard SDK requires API 26+; target device is API 30/31 | [OFFICIAL] |
-| Compose BOM 2025.05.01 + Material 3 is the current UI stack; `media3-ui-compose` binds Player to Surface lifecycle-aware | [OFFICIAL] |
-| Sandbox cannot build Android (egress blocks `dl.google.com`, Maven, Gradle hosts); CI on GitHub Actions is the build path | [VERIFIED] (network probes, 2026-12-10) |
+### 2.1 Movie audio path
 
-### 2.2 Playback & video texture
+**Selected:** Media3 owns compressed-media demux/decode, buffering, seek and presentation clock. A custom `AudioProcessor` is injected through `DefaultAudioSink.Builder` in a custom `DefaultRenderersFactory`. Processing is PCM-only; offload/passthrough/tunneling must be disabled in the processing path. Processor is off by default, reversible and bypassable; it must be real-time-safe and its group delay, CPU and route AV sync measured.
 
-| Finding | Grade |
-|---|---|
-| Media3 `SurfaceView` path is preferred for power/timing; `SurfaceTexture` → OES texture → GLES sampling is the documented VR video path | [OFFICIAL] |
-| Decode-once/render-twice (one decode, two eye viewports) is feasible and standard | [DESK] — must be measured in Stage 06 |
-| Device H.264/HEVC decode limits (profile/level/resolution) | [UNKNOWN] — query `MediaCodecList` on device (Stage 16) |
-| Protected-content-in-GL (Widevine) requires OEM `EGL_EXT_protected_content`; out of scope for v1 local files | [OFFICIAL] |
+**Rejected for v1:** custom Media3-to-Oboe audio bridge / custom decoder because Oboe/AAudio do not decode compressed tracks, and a second output stream would require explicit PCM handoff, buffering, output route and AV-clock integration. Android `AudioEffect` is optional/vendor-dependent, not the chosen custom DSP. OpenAL also needs a PCM feed and does not solve the clock/handoff.
 
-### 2.3 VR rendering & tracking
+**Content limits:** preserve original soundtrack; no fabricated surround, no upmix from stereo, no dialogue isolation/independent dialogue positioning for a mixed track. Theatre ambience remains a separate optional asset. Two player tracks do not promise sample-accurate synchronization; disable or replace with an explicit shared sink if measured alignment fails. Bluetooth has variable route latency; wired headphone route is recommended and each route must be measured separately.
 
-| Finding | Grade |
-|---|---|
-| Open-source Cardboard SDK is maintained (v1.36.0, Oct 2026); legacy GVR SDK is dead (2019) | [OFFICIAL] |
-| Cardboard provides lens distortion (Brown model) + head tracker via NDK; GLES 2.0 distortion renderer | [OFFICIAL] |
-| Gyro+accel complementary fusion corrects pitch/roll drift; magnetometer yaw is interference-prone; 3DoF only | [OFFICIAL]+[DESK] |
-| Sensor rates, noise, and drift on the Redmi Note 10 specifically | [UNKNOWN] — measure in Stage 07 |
-| Sustained 60 fps stereo theatre scene on Adreno 612 | [UNKNOWN] — measure in Stages 05/08/15 |
+Details, alternatives, path and test protocol: `AUDIO_PIPELINE_DESIGN.md`.
 
-### 2.4 Audio
+### 2.2 Tracking and degrees of freedom
 
-| Finding | Grade |
-|---|---|
-| Oboe/AAudio is the recommended path; OpenSL ES is deprecated | [OFFICIAL] |
-| No built-in Android HRTF; custom convolution or processor-chain spatialization required | [DESK] |
-| A/V sync via ExoPlayer clock; ambience as separate layer | [DESK] |
-| HRTF quality on this device/headphones | [UNKNOWN] — subjective test in Stage 12 |
+**Selected:** Cardboard SDK `CardboardHeadTracker` is the only orientation source. It owns gyro/accelerometer fusion and requested-time pose prediction. No parallel Android `TYPE_ROTATION_VECTOR`, app fusion, or magnetometer blend. SensorManager may check sensor presence diagnostically only. Use 3DoF orientation; ignore the SDK neck-model position for camera translation; scripted aisle walk is virtual locomotion, not tracked position. If tracking fails, offer non-VR or a clearly identified fixed-pose diagnostic mode.
 
-### 2.5 Device
+The Cardboard C pose API takes viewport orientation, returns quaternion/position, and requires Android boot-time timestamps. The exact quaternion component order at the native boundary must be confirmed from pinned v1.36 source/sample before implementation; it is not guessed here. Recenter, lifecycle, drift and optical latency have not been tested.
 
-| Finding | Grade |
-|---|---|
-| Redmi Note 10 specs (SD678, Adreno 612, 2400×1080 AMOLED, 6 GB, API 30/31, gyro+accel+compass) | [OFFICIAL] (Xiaomi + GSMArena agree) |
-| Adreno 612 is lower mid-range in third-party comparisons; no project benchmark score exists | [DESK] |
-| Actual thermal behaviour, sensor rates, codec list, audio latency on the user's unit | [UNKNOWN] — Stage 16 checklist |
+Details and measured plan: `HEAD_TRACKING_DESIGN.md`.
 
-## 3. Recommended architecture (summary)
+### 2.3 Toolchain pins
 
-Kotlin + Compose UI · Media3 ExoPlayer → `SurfaceTexture` (decode once) → GLES 3.x stereo renderer (theatre + video quad) → Cardboard distortion pass · SensorManager gyro+accel fusion for 3DoF camera · Oboe spatializer (reversible HRTF) + separate ambience · MediaStore library repository. Full detail: ARCHITECTURE.md. Decisions with alternatives/risks: TECH_DECISIONS.md.
+- AGP 9.2.0 / Gradle 9.4.1 / JDK 17
+- SDK platform 36 / Build Tools 36.0.0 / compileSdk 36 / targetSdk 35 / minSdk 26
+- AGP built-in Kotlin, Kotlin/KGP runtime 2.2.10; Compose compiler plugin 2.2.10
+- Compose BOM 2026.12.00 (Compose UI/Foundation 1.13.1, Material3 1.5.0)
+- Media3 1.11.1; Cardboard v1.36.0
+- NDK 28.2.13676358 / CMake 3.22.1; GLES 3.0 minimum
 
-## 4. What "done" means for Prompt 01
+AGP 9.2.0 release notes give Gradle 9.4.1/JDK17/Build Tools36/KGP2.2.10; Cardboard v1.35 sample moved from AGP8.13.1 to 9.2.0; v1.36 sample uses Java17 and SDK35. This exact project set is still unbuilt. Cardboard module migration and GLES3-context interop require Stage02/05 tests. Full pin/source matrix: `BUILD_TOOLCHAIN.md`.
 
-- [x] Repository inspected (empty except README; preserved, not duplicated).
-- [x] Drive folder `CINEMAX-VR-PROJECT` + 12 subfolders created and verified (DRIVE_INDEX.md).
-- [x] Resource audit completed; sandbox build impossibility documented with precise blocker + CI alternative.
-- [x] Research completed with evidence grades and primary sources (TECH_RESEARCH.md).
-- [x] Architecture + 10 technical decisions documented (ARCHITECTURE.md, TECH_DECISIONS.md).
-- [x] 18-stage roadmap with per-stage acceptance criteria (DEVELOPMENT_ROADMAP.md).
-- [x] Performance, risk, test, status, issues, changelog documents created.
-- [ ] **Pending:** ChatGPT independent review (user action). Prompt 02 must not start until reviewed.
+## 3. Performance requirements (targets, not claims)
 
-## 5. Tests actually completed in Prompt 01
+- Protect stable playback, correct stereo, tracking and AV sync before optional environment quality.
+- Nominal panel assumption is 60 Hz (~16.67 ms/frame); stereo means two eye renderings per display frame, not 120 FPS. No 90 FPS claim.
+- Proposed gates include dropped video frames ≤0.1% over a 30-minute 1080p H.264 run; p95 frame interval ≤16.67 ms; processor p99 under half its PCM block and zero underruns; wired AV offset ±40 ms; motion-to-photon p95 <50 ms if optically measured; memory, thermal and battery protocol.
+- All numbers are unmeasured. Query actual device codec/GLES/sensor details and record runs. Reduce shadows/reflections/detail/post-processing/render scale first; never alter source playback, eye correctness, tracking or sync to save graphics.
 
-1. **Repository inspection** — `git log`, `gh repo view`, branch/commit/file inventory. Result: empty repo (1 commit, README only). ✅
-2. **Drive credential validation** — `validate_credential` succeeded. ✅
-3. **Drive folder creation + verification** — root + 12 subfolders created; `list_files` confirmed 12/12. ✅
-4. **Sandbox resource audit** — RAM/disk/CPU/OS/toolchain measured (DEVICE_PROFILE §3). ✅
-5. **Sandbox network audit** — 8 hosts probed; Google/Maven/Gradle hosts confirmed blocked, GitHub/npm/pypi confirmed reachable. ✅
-6. **Desk research** — 9 web searches across Cardboard, device specs, Media3/SurfaceTexture, audio, sensors, GPU, MediaStore, distortion, AGP/Kotlin. ✅
-7. **CI workflow smoke test** — manually dispatched GitHub Actions run completed successfully; checkout and project-detection steps passed, Android toolchain/APK steps skipped as designed because Prompt 01 contains no Gradle project. [Run 48459050596](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596). This is not an APK build. ✅
+Protocols and status table: `PERFORMANCE_VALIDATION.md`; summary budgets: `PERFORMANCE_PLAN.md`.
 
-## 6. Tests NOT completed (with reasons)
+## 4. CI semantics
 
-| Test | Reason | When |
-|---|---|---|
-| APK compilation | Sandbox egress blocks SDK/Maven/Gradle hosts (KI-001) | Stage 02 (CI) |
-| Emulator run | Requires SDK system images from blocked host | Stage 02+ (CI/local) |
-| Physical-device test | Redmi Note 10 not connected to this session | Stage 16 |
-| Benchmarks (fps, latency, thermal) | No build, no device | Stages 05–07, 15–16 |
-| A/V sync measurement | No build | Stage 06 |
-| Sensor drift measurement | No device | Stage 07 |
-| HRTF subjective evaluation | No build/device/headphones | Stage 12 |
+CI has two honest states: docs lint/structure checks always run; Android build runs only if an Android Gradle project exists in auto mode. Manual `mode=android` means an APK is expected and fails if project/wrapper/app module are absent. A docs-only run states “no APK compilation was attempted” and is never presented as APK evidence. The earlier run `48459050596` was a successful no-op/project detection, not an APK build. Prompt 01.1 must validate documentation CI; Stage02 must produce the first actual `assembleDebug` artifact.
 
-## 7. Prerequisites for Prompt 02 (exact)
+## 5. Deliverables in this review
 
-1. **ChatGPT review of this Prompt 01 package** (user runs it; corrections fed back).
-2. **GitHub Actions enabled** on the repo (default for public repos; verify `Actions` tab).
-3. **Redmi Note 10 availability** for later stages (not required for Prompt 02, required by Stage 16).
-4. **Cardboard viewer** (physical headset) + its QR profile or manual parameters (required by Stage 05).
-5. **Test video files** (H.264 MP4, HEVC MP4, MKV sample, stereo/SBS sample) on the device or in CI fixtures (Stages 03–06).
-6. **Decision sign-off** on TD-01…TD-10 (TECH_DECISIONS.md), especially TD-04 (Cardboard NDK vs. custom distortion) and TD-02 (compile SDK).
+New docs: `AUDIO_PIPELINE_DESIGN.md`, `HEAD_TRACKING_DESIGN.md`, `BUILD_TOOLCHAIN.md`, `PERFORMANCE_VALIDATION.md`, `CI_STRATEGY.md`, `PROMPT_01_1_REVIEW_REPORT.md`.
 
-*STOP. Prompt 01 ends here. Do not begin Prompt 02 until the user has reviewed these results.*
+Revised integration docs: `ARCHITECTURE.md`, `TECH_DECISIONS.md`, `TECH_RESEARCH.md`, `PERFORMANCE_PLAN.md`, `DEVELOPMENT_ROADMAP.md`, `RISK_REGISTER.md`, `TEST_STRATEGY.md`, `KNOWN_ISSUES.md`, `TASK_STATUS.md`, `FINAL_RESEARCH_REPORT.md`, `README.md`, `.github/workflows/android-build.yml`, and `DRIVE_INDEX.md`.
+
+## 6. Validation performed vs outstanding
+
+### Performed (research, not app experiments)
+
+- Official AGP 9.2 compatibility, Cardboard v1.36 header/sample, Media3 PCM processor API/sample, AAudio scope, Compose BOM mapping and Android sensor/audio API references were inspected.
+- Read-only local repository/branch/history/worktree inventory completed before edits.
+- Documentation content was revised to avoid the earlier Oboe/custom-fusion/toolchain conflicts.
+- Local consistency validator, pinned markdownlint, and workflow YAML syntax checks passed.
+
+### Not performed
+
+- No Android compile, APK, emulator, app installation, CI run for this revision, physical Redmi Note 10 test, Cardboard viewer test, audio-route capture, AV-sync test, HRTF listening test, motion-to-photon measurement, benchmark, thermal or battery measurement.
+- Exact pinned dependency graph and Cardboard renderer/context integration remain unverified.
+- Six new documents plus the revised `TECH_DECISIONS.md` copy were uploaded and destination listings verified. Remaining revised Prompt 01 copies and the final Drive index sync are pending because the Drive connector rate-limited further uploads during this turn.
+- Current branch push must not be reported complete until Git confirms success.
+
+## 7. Evidence and primary sources
+
+- AGP compatibility: https://developer.android.com/build/releases/agp-9-2-0-release-notes
+- Cardboard release/quickstart/head tracker: https://github.com/googlevr/cardboard/releases ; https://developers.google.com/cardboard/develop/c/quickstart ; https://developers.google.com/cardboard/reference/c/group/head-tracker
+- Media3 custom components/audio processing: https://developer.android.com/media/media3/exoplayer/customization ; https://developer.android.com/media/implement/editing-app ; https://developer.android.com/reference/androidx/media3/exoplayer/audio/DefaultAudioSink.Builder
+- AAudio: https://developer.android.com/ndk/guides/audio/aaudio/aaudio
+- Compose BOM: https://developer.android.com/jetpack/compose/bom/bom-mapping
+- Android sensors/audio effects: https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion ; https://developer.android.com/reference/android/media/audiofx/AudioEffect
+
+## 8. Prompt 02 gate
+
+Proceed only after: (1) docs audit/CI passes; (2) all files are pushed on the existing branch; (3) Drive copies and index links are uploaded and verified; (4) the user reviews/approves the architecture and pin choices. Then Prompt02 scope is only project skeleton + first real APK build. Performance/audio/tracking quality remain unknown until their specific tests.

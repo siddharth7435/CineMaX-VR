@@ -1,35 +1,33 @@
-# TASK_STATUS — CINEMAX VR
+# TASK_STATUS — CINEMAX VR (Prompt 01.1 review state)
 
-> Live tracker. Update at every stage gate. **Prompt 01 (Stage 01) is complete pending review.**
+> Prompt 01 created the planning baseline. Prompt 01.1 performs independent technical corrections and architecture validation only; it does not implement the app. Status below reflects current repository state and must be updated after CI/Git/Drive verification.
 
-## Prompt 01 checklist
+## Prompt 01.1 deliverables
 
-| # | Task | Status | Evidence |
+| # | Task | Status | Evidence / note |
 |---|---|---|---|
-| 1 | Inspect existing GitHub repo (branches, commits, files, history) | ✅ Done | `git log` / `gh repo view`: 1 commit, README only, `main` branch |
-| 2 | Preserve existing work; no duplicate repo | ✅ Done | Same repo `siddharth7435/CineMaX-VR`, no new repo created |
-| 3 | Create Drive folder `CINEMAX-VR-PROJECT` | ✅ Done | ID `1q2ZnHkgSLivDK6JVn_wSE22nLVVtLzXJ` |
-| 4 | Create 12 subfolders + verify | ✅ Done | `list_files` confirmed 12/12 (DRIVE_INDEX.md) |
-| 5 | Resource audit (RAM/disk/Java/Gradle/SDK) | ✅ Done | DEVICE_PROFILE §3–§5 |
-| 6 | Technical research (9 areas, evidence-graded) | ✅ Done | TECH_RESEARCH.md + FINAL_RESEARCH_REPORT.md |
-| 7 | Architecture + technical decisions | ✅ Done | ARCHITECTURE.md + TECH_DECISIONS.md (TD-01…TD-10) |
-| 8 | 18-stage roadmap | ✅ Done | DEVELOPMENT_ROADMAP.md |
-| 9 | 15 required documents | ✅ Done | All 15 in repo root (see README map) |
-| 10 | CI workflow scaffold (infrastructure) | ✅ Done | `.github/workflows/android-build.yml`; manual no-op run succeeded: https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596 (APK build steps correctly skipped; no Gradle project yet) |
-| 11 | Commit + push to GitHub | ✅ Done | See CHANGELOG.md for hash |
-| 12 | Sync copies to Drive | ✅ Done | See DRIVE_INDEX.md (uploads verified) |
-| 13 | ChatGPT independent review | ⏳ Pending (user action) | — |
-| 14 | Prompt 02 prerequisites handed over | ✅ Done | FINAL_RESEARCH_REPORT §7 |
+| 1 | Inspect repository/branch/history/docs before edits | ✅ Done | Current branch `arena/a5076b0d-cinemax-vr`; initial commit `3660291`; current checkout had prior docs as untracked/modified working tree; no work was discarded |
+| 2 | Choose Media3-managed PCM processor vs custom Oboe path | ✅ Desk-researched decision | Media3 custom `AudioProcessor`/`DefaultAudioSink` selected; Oboe movie route rejected due to decode/clock/handoff burden; not implemented/tested |
+| 3 | Select one primary tracking source | ✅ Desk-researched decision | Cardboard `CardboardHeadTracker` only; no second SensorManager fusion; 3DoF; not run on target device |
+| 4 | Pin compatible Android toolchain | ✅ Proposed exact pins | AGP9.2.0 / Gradle9.4.1 / JDK17 / SDK36 / target35 / min26 / Kotlin2.2.10 / Compose BOM2026.12.00 / Media3 1.11.1 / Cardboard v1.36 / NDK28.2.13676358 / CMake3.22.1; whole stack still unbuilt |
+| 5 | Define measurable performance validation | ✅ Targets/protocol documented | `PERFORMANCE_VALIDATION.md`; all target values unmeasured |
+| 6 | Create five technical docs + review report | ✅ Complete | All six requested new documents are present, including `PROMPT_01_1_REVIEW_REPORT.md` |
+| 7 | Update master docs/workflow and consistency | ✅ Complete | Master docs, integration set, workflow, Drive index and local validator updated; local consistency checks passed |
+| 8 | Run docs validation / validate workflow syntax | ✅ Local pass | `scripts/validate_docs.py`, markdownlint-cli2 v0.18.1, and YAML parse passed; hosted GitHub Actions run still pending |
+| 9 | Commit and push current branch | ⬜ Not run | Only `arena/a5076b0d-cinemax-vr`; origin confirmed |
+| 10 | Update Drive index/upload revisions/verify | ⚠️ Partial | Six new documents plus revised `TECH_DECISIONS.md` uploaded and folder listings verified; remaining revised-copy uploads were blocked by the connector file-upload rate limit. Existing root preserved; no new Drive root created |
+| 11 | Recommend READY/NOT READY for Prompt02 | ⬜ Pending | Based on audits, evidence, CI, Git and Drive verification |
 
 ## Stage tracker
 
 | Stage | Status |
 |---|---|
-| 01 Infrastructure/Research/Architecture | ✅ Complete (pending review) |
-| 02 Project skeleton + CI build | ⬜ Not started |
-| 03–18 | ⬜ Not started (planned in DEVELOPMENT_ROADMAP.md) |
+| 01 Infrastructure/research/architecture | ✅ Prompt01 baseline; Prompt01.1 review corrections in progress |
+| 02 Project skeleton + actual CI APK | ⬜ Not started — gated on review; no app project |
+| 03–18 | ⬜ Planned only |
 
-## Blockers
+## Evidence / blockers
 
-- KI-001: Sandbox cannot build Android (egress). Mitigated by CI. Not blocking Prompt 02.
-- Device/viewer/test videos needed by Stages 05/16 (see FINAL_RESEARCH_REPORT §7).
+- Prior GitHub Actions run `48459050596` succeeded only as a project-detection/no-op run; it did not compile an APK.
+- No app build, emulator, phone, viewer, audio route, drift, A/V sync, performance, thermal or battery test has run.
+- Must not call a proposed target a result or say Redmi Note 10 was tested.
