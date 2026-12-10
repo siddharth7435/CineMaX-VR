@@ -21,7 +21,8 @@ All notable project changes are recorded here. Dates use UTC. This project has n
 - Repository history/branches/files inspected before edits.
 - Drive credentials validated; root and all 12 subfolders created and enumerated.
 - Sandbox RAM/disk/toolchain inventory and outbound-network probes completed.
-- No Android build, emulator run, physical-device test, or benchmark was performed.
+- GitHub Actions workflow manual smoke run succeeded (checkout/project-detection only); toolchain and APK steps were correctly skipped because no Gradle project exists yet. Run: https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596.
+- No Android APK build, emulator run, physical-device test, or benchmark was performed.
 
 ### Pending
 - Independent ChatGPT review; Prompt 02 must wait for that review.

@@ -15,7 +15,7 @@
 | 7 | Architecture + technical decisions | ✅ Done | ARCHITECTURE.md + TECH_DECISIONS.md (TD-01…TD-10) |
 | 8 | 18-stage roadmap | ✅ Done | DEVELOPMENT_ROADMAP.md |
 | 9 | 15 required documents | ✅ Done | All 15 in repo root (see README map) |
-| 10 | CI workflow scaffold (infrastructure) | ✅ Done | `.github/workflows/android-build.yml` |
+| 10 | CI workflow scaffold (infrastructure) | ✅ Done | `.github/workflows/android-build.yml`; manual no-op run succeeded: https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596 (APK build steps correctly skipped; no Gradle project yet) |
 | 11 | Commit + push to GitHub | ✅ Done | See CHANGELOG.md for hash |
 | 12 | Sync copies to Drive | ✅ Done | See DRIVE_INDEX.md (uploads verified) |
 | 13 | ChatGPT independent review | ⏳ Pending (user action) | — |

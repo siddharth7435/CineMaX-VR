@@ -79,6 +79,7 @@ Kotlin + Compose UI · Media3 ExoPlayer → `SurfaceTexture` (decode once) → G
 4. **Sandbox resource audit** — RAM/disk/CPU/OS/toolchain measured (DEVICE_PROFILE §3). ✅
 5. **Sandbox network audit** — 8 hosts probed; Google/Maven/Gradle hosts confirmed blocked, GitHub/npm/pypi confirmed reachable. ✅
 6. **Desk research** — 9 web searches across Cardboard, device specs, Media3/SurfaceTexture, audio, sensors, GPU, MediaStore, distortion, AGP/Kotlin. ✅
+7. **CI workflow smoke test** — manually dispatched GitHub Actions run completed successfully; checkout and project-detection steps passed, Android toolchain/APK steps skipped as designed because Prompt 01 contains no Gradle project. [Run 48459050596](https://github.com/siddharth7435/CineMaX-VR/actions/runs/48459050596). This is not an APK build. ✅
 
 ## 6. Tests NOT completed (with reasons)
 
