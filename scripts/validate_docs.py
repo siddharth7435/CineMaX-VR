@@ -86,7 +86,7 @@ for name, fragments in checks.items():
 workflow = ROOT / ".github/workflows/android-build.yml"
 if workflow.exists():
     content = workflow.read_text(encoding="utf-8")
-    for fragment in ("mode=android", "assembleDebug", "android-36", "build-tools;36.0.0", "if-no-files-found: error"):
+    for fragment in ("mode=android", "inputs.mode", "Requested mode:", "assembleDebug", "android-36", "build-tools;36.0.0", "if-no-files-found: error"):
         if fragment not in content:
             errors.append(f"Workflow missing required build contract: {fragment}")
 

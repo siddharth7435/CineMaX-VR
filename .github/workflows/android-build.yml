@@ -1,4 +1,5 @@
 name: CINEMAX CI
+run-name: CINEMAX CI (${{ inputs.mode || 'auto' }})
 
 on:
   workflow_dispatch:
@@ -58,7 +59,7 @@ jobs:
       - name: Detect project and enforce requested mode
         id: detect
         env:
-          REQUESTED_MODE: ${{ github.event.inputs.mode || 'auto' }}
+          REQUESTED_MODE: ${{ inputs.mode || github.event.inputs.mode || 'auto' }}
         shell: bash
         run: |
           has_settings=false
@@ -73,6 +74,11 @@ jobs:
           else
             project=false
           fi
+
+          {
+            echo "Requested mode: $REQUESTED_MODE"
+            echo "Complete Android project detected: $project"
+          } >> "$GITHUB_STEP_SUMMARY"
 
           if [[ "$REQUESTED_MODE" == "android" && "$project" != true ]]; then
             echo "ERROR: mode=android was requested but a complete Gradle Android project was not found (settings file, wrapper, app module required)." | tee -a "$GITHUB_STEP_SUMMARY"
