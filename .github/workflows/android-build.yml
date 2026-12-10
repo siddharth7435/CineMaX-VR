@@ -1,0 +1,70 @@
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'arena/**']
+    paths:
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - '**/gradle-wrapper.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'gradle/**'
+      - 'app/**'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Prompt 01 is documentation-only. A manual run is a safe no-op until Stage 02
+      # adds settings.gradle(.kts) and the Gradle wrapper.
+      - name: Check for Android project
+        id: project
+        shell: bash
+        run: |
+          if [[ -f settings.gradle || -f settings.gradle.kts ]] && [[ -f gradlew ]]; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo 'No Gradle Android project yet; build will run after Stage 02.'
+          fi
+
+      - name: Set up JDK 17
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        if: steps.project.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        if: steps.project.outputs.ready == 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        if: steps.project.outputs.ready == 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build debug APK
+        if: steps.project.outputs.ready == 'true'
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK artifact
+        if: steps.project.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinemax-vr-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
